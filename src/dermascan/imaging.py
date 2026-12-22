@@ -3,14 +3,20 @@
 from __future__ import annotations
 
 import io
+import json
 import warnings
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-MAX_BYTES = 10 * 1024 * 1024
-MAX_PIXELS = 20_000_000
+# Shared with the browser so the instant check and the server check agree.
+RULES = json.loads(
+    (Path(__file__).resolve().parents[2] / "content" / "photo-rules.json").read_text("utf-8")
+)
+MAX_BYTES = RULES["max_bytes"]
+MAX_PIXELS = RULES["max_pixels"]
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
 
 
@@ -52,18 +58,34 @@ def prepare_image(contents: bytes) -> PreparedImage:
         Image.DecompressionBombWarning,
     ) as exc:
         raise ValueError("Foto tidak dapat dibaca. Pilih file gambar lain.") from exc
-    issues: list[str] = []
+    return PreparedImage(pixels, width, height, quality_issues(image, width, height))
+
+
+def sharpness(image: Image.Image) -> float:
+    """Variance of the Laplacian on a 512 px copy; low values mean blur."""
+    copy = image.convert("L")
+    copy.thumbnail((512, 512), Image.Resampling.BILINEAR)
+    g = np.asarray(copy, dtype=np.float32)
+    if min(g.shape) < 3:
+        return 0.0
+    edges = g[:-2, 1:-1] + g[2:, 1:-1] + g[1:-1, :-2] + g[1:-1, 2:] - 4 * g[1:-1, 1:-1]
+    return float(edges.var())
+
+
+def quality_issues(image: Image.Image, width: int, height: int) -> list[str]:
     gray = np.asarray(image.convert("L").resize((256, 256)), dtype=np.float32)
-    if min(width, height) < 224:
+    issues: list[str] = []
+    if min(width, height) < RULES["min_side"]:
         issues.append(
-            "Resolusi terlalu rendah. Gunakan foto dengan sisi terpendek minimal 224 piksel."
+            f"Foto terlalu kecil. Sisi terpendek minimal {RULES['min_side']} piksel; "
+            "gunakan foto asli, bukan tangkapan layar."
         )
-    if float(gray.mean()) < 35:
-        issues.append("Foto terlalu gelap. Ambil ulang di dekat cahaya alami.")
-    if float(gray.mean()) > 235:
-        issues.append("Foto terlalu terang. Hindari flash dan cahaya langsung.")
-    if float(gray.std()) < 8:
-        issues.append(
-            "Detail foto tidak cukup terlihat. Pastikan area kulit tajam dan memenuhi bingkai."
-        )
-    return PreparedImage(pixels, width, height, issues)
+    if float(gray.mean()) < RULES["min_brightness"]:
+        issues.append("Foto terlalu gelap. Ambil ulang di dekat jendela atau lampu.")
+    elif float(gray.mean()) > RULES["max_brightness"]:
+        issues.append("Foto terlalu terang. Matikan flash dan hindari cahaya langsung.")
+    if float(gray.std()) < RULES["min_contrast"]:
+        issues.append("Detail kulit tidak terlihat. Pastikan area keluhan memenuhi bingkai.")
+    elif sharpness(image) < RULES["min_sharpness"]:
+        issues.append("Foto buram. Tahan ponsel dengan stabil dan ketuk layar untuk fokus.")
+    return issues

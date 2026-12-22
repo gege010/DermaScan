@@ -1,4 +1,7 @@
-"""DermaScan v3: bounded uploads, symptom-led escalation, optional research model."""
+"""DermaScan API: checks one skin photo and, when enabled, runs the research model.
+
+Symptom guidance never reaches this service; the browser works it out locally.
+"""
 
 from __future__ import annotations
 
@@ -19,21 +22,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
-from src.dermascan.clinical import (
-    REVIEW_CLASSES,
-    SOURCES,
-    SYMPTOMS,
-    education_for,
-    initial_assessment,
-)
 from src.dermascan.imaging import MAX_BYTES, prepare_image
 from src.dermascan.inference import ModelService
-from src.dermascan.schemas import AnalysisResponse, ModelInfo
+from src.dermascan.labels import needs_review
+from src.dermascan.schemas import ModelInfo, PhotoResult
 
 ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(ROOT / ".env")
 logger = logging.getLogger("dermascan.api")
-VERSION = "3.0.0"
+VERSION = "4.0.0"
 
 
 def create_app(service: ModelService | None = None) -> FastAPI:
@@ -54,7 +51,7 @@ def create_app(service: ModelService | None = None) -> FastAPI:
         title="DermaScan",
         version=VERSION,
         lifespan=lifespan,
-        description="Skin education and research image assessment. Not a diagnostic medical device.",
+        description="Skin photo checks and research classification. Not a diagnostic medical device.",
     )
     app.state.model_service = model_service
     app.add_middleware(
@@ -70,7 +67,7 @@ def create_app(service: ModelService | None = None) -> FastAPI:
     @app.middleware("http")
     async def security(request: Request, call_next):
         request_id = uuid4().hex
-        if request.url.path in {"/api/v1/analyze", "/predict"}:
+        if request.url.path in {"/api/v1/photo"}:
             # Do not trust client-provided forwarding headers.
             client = request.client.host if request.client else "unknown"
             now = time.monotonic()
@@ -80,7 +77,7 @@ def create_app(service: ModelService | None = None) -> FastAPI:
                 bucket.popleft()
             if len(bucket) >= max_requests:
                 return JSONResponse(
-                    {"detail": "Terlalu banyak analisis. Coba lagi dalam satu menit."},
+                    {"detail": "Terlalu banyak foto dikirim. Coba lagi dalam satu menit."},
                     status_code=429,
                     headers={"Retry-After": "60", "Cache-Control": "no-store"},
                 )
@@ -121,118 +118,64 @@ def create_app(service: ModelService | None = None) -> FastAPI:
     def model_info():
         return model_service.describe()
 
-    @app.post("/predict", include_in_schema=False)
-    def legacy_predict():
-        raise HTTPException(
-            410,
-            "Endpoint lama dihentikan. Gunakan /api/v1/analyze dengan persetujuan dan konteks foto.",
-        )
-
-    @app.post("/api/v1/analyze", response_model=AnalysisResponse)
-    async def analyze(
+    @app.post("/api/v1/photo", response_model=PhotoResult)
+    async def photo(
         request: Request,
         consent: Annotated[bool, Form()],
+        file: Annotated[UploadFile, File()],
         image_kind: Annotated[Literal["clinical", "dermoscopy"], Form()] = "clinical",
-        symptoms: Annotated[str, Form(max_length=1000)] = "[]",
-        duration: Annotated[Literal["days", "weeks", "months", "unknown"], Form()] = "unknown",
-        area: Annotated[Literal["face", "body", "hands", "scalp", "other"], Form()] = "face",
-        file: Annotated[UploadFile | None, File()] = None,
     ):
         if not consent:
             raise HTTPException(422, "Persetujuan pemrosesan foto diperlukan.")
-        try:
-            selected = json.loads(symptoms)
-            if (
-                not isinstance(selected, list)
-                or len(selected) > len(SYMPTOMS)
-                or any(not isinstance(s, str) or s not in SYMPTOMS for s in selected)
-            ):
-                raise ValueError
-            selected = list(dict.fromkeys(selected))
-        except (ValueError, TypeError):
-            raise HTTPException(422, "Pilihan gejala tidak valid.")
-        assessment = initial_assessment(selected)
-        quality = None
-        candidates: list[dict] = []
-        warnings: list[str] = []
         started = time.perf_counter()
-        if assessment["status"] not in {"urgent", "review"}:
-            if file is None:
-                raise HTTPException(422, "Pilih satu foto kulit terlebih dahulu.")
-            try:
-                contents = await file.read(MAX_BYTES + 1)
-            finally:
-                await file.close()
-            if len(contents) > MAX_BYTES:
-                raise HTTPException(413, "Foto maksimal 10 MB.")
-            try:
-                image = await run_in_threadpool(prepare_image, contents)
-            except ValueError as exc:
-                raise HTTPException(422, str(exc)) from exc
-            quality = {
-                "width": image.width,
-                "height": image.height,
-                "issues": image.issues,
-                "scope": "Pemeriksaan teknis; tidak membuktikan foto berisi kulit.",
-            }
-            if image.issues:
-                assessment = {
-                    "status": "retake",
-                    "title": "Mari ambil foto yang lebih jelas",
-                    "summary": "Detail foto belum cukup untuk analisis yang berguna.",
-                    "next_steps": image.issues,
-                }
-            else:
-                try:
-                    async with asyncio.timeout(30):
-                        async with request.app.state.analysis_slots:
-                            candidates = await run_in_threadpool(
-                                model_service.predict, image, image_kind
-                            )
-                except TimeoutError:
-                    raise HTTPException(503, "Layanan analisis sedang penuh. Coba lagi sebentar.")
-                except Exception:
-                    logger.exception("Research inference failed")
-                    warnings.append(
-                        "Model lokal gagal memproses foto. Tidak ada hasil model yang digunakan."
-                    )
-                if candidates:
-                    assessment = {
-                        "status": "research",
-                        "title": "Pola visual tersedia untuk ditinjau",
-                        "summary": "Model menemukan kemiripan dengan label dataset. Hasil ini belum membuktikan kondisi kulit Anda dan tidak boleh digunakan untuk memilih obat.",
-                        "next_steps": initial_assessment([])["next_steps"],
-                    }
-                    if candidates[0]["code"] in REVIEW_CLASSES:
-                        assessment = initial_assessment(["changing_mole"])
-                        assessment["summary"] = (
-                            "Hasil eksperimen menyentuh kategori yang perlu evaluasi langsung. Ini bukan konfirmasi penyakit; diskusikan keluhan dengan dokter kulit."
-                        )
-                    warnings.append(
-                        "Skor belum dikalibrasi secara klinis. Skor tinggi tidak menjamin prediksi benar, termasuk pada foto di luar cakupan."
-                    )
-                else:
-                    warnings.append(
-                        "Tidak ada model tervalidasi yang dapat menyimpulkan kondisi dari foto ini. Tidak ada diagnosis yang dibuat."
-                    )
-        if file is not None and not file.file.closed:
+        try:
+            contents = await file.read(MAX_BYTES + 1)
+        finally:
             await file.close()
+        if len(contents) > MAX_BYTES:
+            raise HTTPException(413, "Foto maksimal 10 MB.")
+        try:
+            image = await run_in_threadpool(prepare_image, contents)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+        status, reason = "retake" if image.issues else "checked", None
+        candidates: list[dict] = []
+        attention = None
+        if not image.issues and model_service.model is None:
+            reason = "model_off"
+        elif not image.issues:
+
+            async def infer():
+                async with request.app.state.analysis_slots:
+                    found = await run_in_threadpool(model_service.predict, image, image_kind)
+                    grid = None
+                    if found:
+                        try:
+                            grid = await run_in_threadpool(
+                                model_service.attention, image, found[0]["code"]
+                            )
+                        except Exception:
+                            logger.exception("Attention map failed")
+                    return found, grid
+
+            try:
+                candidates, attention = await asyncio.wait_for(infer(), 30)
+                status, reason = ("matched", None) if candidates else ("checked", "out_of_scope")
+            except asyncio.TimeoutError as exc:
+                raise HTTPException(503, "Layanan foto sedang penuh. Coba lagi sebentar.") from exc
+            except Exception:
+                logger.exception("Research inference failed")
+                reason = "model_failed"
         return {
             "id": uuid4().hex,
-            "assessment": assessment,
-            "context": {
-                "symptoms": [SYMPTOMS[s] for s in selected],
-                "duration": duration,
-                "area": area,
-                "image_kind": image_kind,
-            },
-            "quality": quality,
+            "status": status,
+            "reason": reason,
+            "quality": {"width": image.width, "height": image.height, "issues": image.issues},
             "candidates": candidates,
-            "education": [] if assessment["status"] == "urgent" else education_for(selected),
-            "references": SOURCES,
-            "warnings": warnings,
+            "needs_review": needs_review(candidates),
+            "attention": attention,
             "model": model_service.describe(),
-            "privacy": "Foto tidak disimpan oleh aplikasi dan tidak dikirim ke penyedia AI eksternal.",
             "elapsed_ms": round((time.perf_counter() - started) * 1000),
         }
 
