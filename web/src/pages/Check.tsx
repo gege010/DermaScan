@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Check as Tick, ImagePlus, Trash2 } from 'lucide-react';
 import BodyMap from '../components/BodyMap';
+import { Choice, Ring } from '../components/Ink';
 import Result from '../components/Result';
 import type { PhotoState } from '../components/Result';
+import SkinSlab from '../components/SkinSlab';
+import Story from '../components/Story';
+import { SymptomPicker } from '../components/Symptoms';
 import { LevelSlider } from '../components/ui';
 import { fileProblem, inspect, sendPhoto } from '../photo';
 import type { Check as Quality } from '../photo';
@@ -212,7 +215,14 @@ export default function Check() {
       <form noValidate onSubmit={next}>
         <ol className="steps" aria-label="Langkah pemeriksaan">
           {STEPS.map((name, i) => (
-            <li key={name} aria-current={i === index ? 'step' : undefined}>
+            <li
+              key={name}
+              className={i < index ? 'done' : undefined}
+              aria-current={i === index ? 'step' : undefined}
+            >
+              <span className="mark" aria-hidden="true">
+                <Ring size={34} />
+              </span>
               {i < index ? (
                 <button type="button" onClick={() => go(String(i + 1))}>
                   {name}
@@ -229,23 +239,22 @@ export default function Check() {
             <fieldset className="stack" data-error={errors.danger ? '' : undefined}>
               <legend className="sr-only">Tanda bahaya</legend>
               {DANGER.map((d) => (
-                <label className="option wide" key={d.id}>
-                  <input
-                    type="checkbox"
-                    checked={draft.danger.includes(d.id)}
-                    onChange={() => change({ danger: toggle(draft.danger, d.id), noDanger: false })}
-                  />
+                <Choice
+                  key={d.id}
+                  className="row"
+                  checked={draft.danger.includes(d.id)}
+                  onChange={() => change({ danger: toggle(draft.danger, d.id), noDanger: false })}
+                >
                   {d.label}
-                </label>
+                </Choice>
               ))}
-              <label className="option wide">
-                <input
-                  type="checkbox"
-                  checked={draft.noDanger}
-                  onChange={() => change({ danger: [], noDanger: !draft.noDanger })}
-                />
+              <Choice
+                className="row"
+                checked={draft.noDanger}
+                onChange={() => change({ danger: [], noDanger: !draft.noDanger })}
+              >
                 Tidak ada satu pun
-              </label>
+              </Choice>
               <Problem text={errors.danger} />
             </fieldset>
             {draft.danger.length > 0 && (
@@ -271,33 +280,25 @@ export default function Check() {
             <fieldset data-error={errors.symptoms ? '' : undefined}>
               <legend>Apa yang kamu rasakan atau lihat?</legend>
               <p className="hint">Boleh pilih lebih dari satu.</p>
-              <div className="options">
-                {SYMPTOMS.map((s) => (
-                  <label className="option" key={s.id}>
-                    <input
-                      type="checkbox"
-                      checked={draft.symptoms.includes(s.id)}
-                      onChange={() => change({ symptoms: toggle(draft.symptoms, s.id) })}
-                    />
-                    {s.label}
-                  </label>
-                ))}
-              </div>
+              <SymptomPicker
+                value={draft.symptoms}
+                onToggle={(id) => change({ symptoms: toggle(draft.symptoms, id) })}
+              />
               <Problem text={errors.symptoms} />
             </fieldset>
             <fieldset data-error={errors.duration ? '' : undefined}>
               <legend>Sejak kapan?</legend>
               <div className="options">
                 {DURATIONS.map((d) => (
-                  <label className="option" key={d.id}>
-                    <input
-                      type="radio"
-                      name="duration"
-                      checked={draft.duration === d.id}
-                      onChange={() => change({ duration: d.id })}
-                    />
+                  <Choice
+                    key={d.id}
+                    type="radio"
+                    name="duration"
+                    checked={draft.duration === d.id}
+                    onChange={() => change({ duration: d.id })}
+                  >
                     {d.label}
-                  </label>
+                  </Choice>
                 ))}
               </div>
               <Problem text={errors.duration} />
@@ -363,27 +364,42 @@ export default function Check() {
                         </label>
                         <button
                           type="button"
-                          className="icon-button"
-                          aria-label="Hapus foto"
+                          className="link-button"
                           onClick={() => {
                             change({ file: null, consent: false });
                             picker.current?.focus();
                           }}
                         >
-                          <Trash2 size={20} />
+                          Hapus foto
                         </button>
                       </div>
                     </div>
                   </>
                 ) : (
-                  <label className="drop-label" htmlFor="photo">
-                    <ImagePlus size={34} strokeWidth={1.5} aria-hidden="true" />
-                    <strong>Pilih atau letakkan foto</strong>
-                    <span id="photo-help">
-                      JPG, PNG, atau WebP, paling besar 10 MB. Ambil dari jarak sekitar 10 cm dengan
-                      cahaya merata, tanpa filter, dan jangan sertakan seluruh wajah.
-                    </span>
-                  </label>
+                  <SkinSlab className="drop-slab">
+                    <label htmlFor="photo">
+                      <span className="aperture" aria-hidden="true">
+                        <svg viewBox="0 0 200 200">
+                          <circle cx="100" cy="100" r="94" />
+                          {[...Array(48)].map((_, i) => (
+                            <path
+                              key={i}
+                              d={`M100 14v${i % 4 ? 5 : 11}`}
+                              transform={`rotate(${i * 7.5} 100 100)`}
+                            />
+                          ))}
+                          <path d="M100 82v36M82 100h36" className="plus" />
+                        </svg>
+                      </span>
+                      <span>
+                        <strong>Pilih atau letakkan foto</strong>
+                        <span id="photo-help">
+                          JPG, PNG, atau WebP, paling besar 10 MB. Ambil dari jarak sekitar 10 cm
+                          dengan cahaya merata, tanpa filter, dan jangan sertakan seluruh wajah.
+                        </span>
+                      </span>
+                    </label>
+                  </SkinSlab>
                 )}
               </div>
               <Problem text={errors.photo} />
@@ -399,32 +415,29 @@ export default function Check() {
                         ['dermoscopy', 'Dermatoskop'],
                       ] as const
                     ).map(([id, name]) => (
-                      <label className="option" key={id}>
-                        <input
-                          type="radio"
-                          name="kind"
-                          checked={draft.imageKind === id}
-                          onChange={() => change({ imageKind: id })}
-                        />
+                      <Choice
+                        key={id}
+                        type="radio"
+                        name="kind"
+                        checked={draft.imageKind === id}
+                        onChange={() => change({ imageKind: id })}
+                      >
                         {name}
-                      </label>
+                      </Choice>
                     ))}
                   </div>
                 </fieldset>
                 <div data-error={errors.consent ? '' : undefined}>
-                  <label className="check">
-                    <input
-                      type="checkbox"
-                      checked={draft.consent}
-                      aria-invalid={!!errors.consent}
-                      onChange={(e) => change({ consent: e.target.checked })}
-                    />
-                    <span>
-                      Saya setuju foto ini dikirim ke server DermaScan untuk diperiksa. Foto tidak
-                      disimpan, dan jawaban saya tidak ikut dikirim.{' '}
-                      <Link to="/cara-kerja">Cara kerjanya</Link>
-                    </span>
-                  </label>
+                  <Choice
+                    className="row"
+                    checked={draft.consent}
+                    invalid={!!errors.consent}
+                    onChange={() => change({ consent: !draft.consent })}
+                  >
+                    Saya setuju foto ini dikirim ke server DermaScan untuk diperiksa. Foto tidak
+                    disimpan, dan jawaban saya tidak ikut dikirim.{' '}
+                    <Link to="/cara-kerja">Cara kerjanya</Link>
+                  </Choice>
                   <Problem text={errors.consent} />
                 </div>
               </>
@@ -454,40 +467,10 @@ export default function Check() {
         </div>
       </form>
 
-      <aside className="chart-card" aria-label="Ringkasan jawabanmu">
-        <h2>Ringkasan</h2>
-        <dl>
-          <div>
-            <dt>Tanda bahaya</dt>
-            <dd>
-              {draft.danger.length
-                ? `${draft.danger.length} dipilih`
-                : draft.noDanger
-                  ? 'Tidak ada'
-                  : 'Belum dijawab'}
-            </dd>
-          </div>
-          <div>
-            <dt>Bagian tubuh</dt>
-            <dd>{areaLabel(draft.area)}</dd>
-          </div>
-          <div>
-            <dt>Keluhan</dt>
-            <dd>{describe({ ...draft, danger: [] }).join(', ') || 'Belum dipilih'}</dd>
-          </div>
-          <div>
-            <dt>Sejak</dt>
-            <dd>{durationLabel(draft.duration)}</dd>
-          </div>
-          <div>
-            <dt>Foto</dt>
-            <dd>{skipsPhoto ? 'Tidak diperlukan' : draft.file ? 'Sudah dipilih' : 'Tidak ada'}</dd>
-          </div>
-        </dl>
-        <p>
-          <Tick size={16} aria-hidden="true" /> Jawabanmu diproses di perangkat ini dan hilang saat
-          halaman ditutup.
-        </p>
+      <aside className="summary" aria-label="Ringkasan jawabanmu">
+        <h2>Yang bisa kamu sampaikan ke dokter</h2>
+        <Story answers={draft} />
+        <p className="hint">Tersimpan di halaman ini saja, dan hilang saat ditutup.</p>
       </aside>
     </div>
   );

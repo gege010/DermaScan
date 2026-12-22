@@ -59,6 +59,31 @@ function Recall({ domain, title }: { domain: string; title: string }) {
   );
 }
 
+/** Left of the dashed line is the device, right of it the server. */
+function Route({ trip }: { trip: boolean }) {
+  return (
+    <dd className="route" aria-hidden="true">
+      <svg viewBox="0 0 320 92">
+        <path d="M200 6v64" className="border" />
+        <text x="0" y="88">
+          Perangkatmu
+        </text>
+        <text x="320" y="88" textAnchor="end">
+          Server
+        </text>
+        <path
+          d={
+            trip
+              ? 'M26 38C90 8 190 4 262 20c30 7 26 32-4 34C190 60 110 60 46 46m12-9-13 9 14 8'
+              : 'M26 38C62 6 142 4 156 26s-34 38-110 21m13-10-14 10 14 8'
+          }
+        />
+        <circle cx="20" cy="42" r="8" />
+      </svg>
+    </dd>
+  );
+}
+
 export default function Method() {
   const { hash } = useLocation();
   useEffect(() => {
@@ -78,6 +103,7 @@ export default function Method() {
       <dl className="data-paths">
         <div>
           <dt>Jawabanmu</dt>
+          <Route trip={false} />
           <dd>
             Diolah di perangkatmu dengan aturan tetap. Tanda bahaya selalu diperiksa lebih dulu.
             Tidak ada yang dikirim ke server.
@@ -85,6 +111,7 @@ export default function Method() {
         </div>
         <div>
           <dt>Fotomu</dt>
+          <Route trip={true} />
           <dd>
             Dikirim hanya setelah kamu setuju, diproses di memori, lalu dibuang. Tidak diteruskan ke
             layanan AI lain. Hasil foto bisa menaikkan saran, tetapi tidak pernah menurunkannya.
@@ -92,6 +119,7 @@ export default function Method() {
         </div>
         <div>
           <dt>Jurnalmu</dt>
+          <Route trip={false} />
           <dd>
             Hilang saat halaman ditutup, kecuali kamu memilih menyimpannya di browser. Salinan itu
             tidak dienkripsi dan tidak dicadangkan.

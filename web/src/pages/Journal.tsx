@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { Choice, Loop } from '../components/Ink';
 import LevelChart from '../components/LevelChart';
+import SkinPatch from '../components/SkinPatch';
 import { Dialog, LevelSlider, levelWord } from '../components/ui';
 import { emptyForm, useSession } from '../session';
 import type { JournalForm } from '../session';
@@ -152,14 +154,11 @@ export default function Journal() {
               </button>
             )}
           </div>
-          <label className="check storage">
-            <input type="checkbox" checked={persistent} onChange={toggleStorage} />
-            <span>
-              <strong>Simpan di perangkat ini</strong>
-              Tanpa ini, catatan hilang saat halaman ditutup. Siapa pun yang memakai browser ini
-              bisa membacanya.
-            </span>
-          </label>
+          <Choice className="row storage" checked={persistent} onChange={toggleStorage}>
+            <strong>Simpan di perangkat ini</strong>
+            Tanpa ini, catatan hilang saat halaman ditutup. Siapa pun yang memakai browser ini bisa
+            membacanya.
+          </Choice>
         </form>
 
         <section className="entries" aria-labelledby="entries-title">
@@ -188,7 +187,10 @@ export default function Journal() {
                   aria-pressed={a === area}
                   onClick={() => setChosen(a)}
                 >
-                  {a}
+                  <span>
+                    {a}
+                    {a === area && <Loop />}
+                  </span>
                 </button>
               ))}
             </div>
@@ -198,37 +200,42 @@ export default function Journal() {
             <ol>
               {entries.map((n) => (
                 <li key={n.id}>
-                  <div className="entry-head">
-                    <time dateTime={n.date}>{long(n.date)}</time>
-                    <span>
-                      {n.area}, {severity(n)}
-                    </span>
-                  </div>
-                  <p>{n.note}</p>
-                  <div className="actions">
-                    <button
-                      type="button"
-                      className="link-button"
-                      onClick={() => {
-                        setForm({
-                          note: n.note,
-                          area: n.area,
-                          level: n.level ?? 3,
-                          editing: n.id,
-                        });
-                        note.current?.focus();
-                      }}
-                    >
-                      Ubah
-                    </button>
-                    <button
-                      type="button"
-                      className="link-button"
-                      aria-label={`Hapus catatan ${long(n.date)}`}
-                      onClick={() => setRemoving(n)}
-                    >
-                      Hapus
-                    </button>
+                  <span className="lens-view" aria-hidden="true">
+                    <SkinPatch kind={`level${n.level ?? 0}`} />
+                  </span>
+                  <div>
+                    <div className="entry-head">
+                      <time dateTime={n.date}>{long(n.date)}</time>
+                      <span>
+                        {n.area}, {severity(n)}
+                      </span>
+                    </div>
+                    <p>{n.note}</p>
+                    <div className="actions">
+                      <button
+                        type="button"
+                        className="link-button"
+                        onClick={() => {
+                          setForm({
+                            note: n.note,
+                            area: n.area,
+                            level: n.level ?? 3,
+                            editing: n.id,
+                          });
+                          note.current?.focus();
+                        }}
+                      >
+                        Ubah
+                      </button>
+                      <button
+                        type="button"
+                        className="link-button"
+                        aria-label={`Hapus catatan ${long(n.date)}`}
+                        onClick={() => setRemoving(n)}
+                      >
+                        Hapus
+                      </button>
+                    </div>
                   </div>
                 </li>
               ))}

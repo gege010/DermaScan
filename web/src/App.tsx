@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { BookOpen, Info, NotebookPen, ScanSearch } from 'lucide-react';
+import { NavIcon } from './components/Ink';
 import { Brand } from './components/ui';
 import { SessionProvider } from './session';
 import Check from './pages/Check';
@@ -11,11 +11,11 @@ import Learn, { Article } from './pages/Learn';
 import Method from './pages/Method';
 
 const LINKS = [
-  { to: '/periksa', label: 'Periksa', Icon: ScanSearch },
-  { to: '/panduan', label: 'Panduan', Icon: BookOpen },
-  { to: '/jurnal', label: 'Jurnal', Icon: NotebookPen },
-  { to: '/cara-kerja', label: 'Cara kerja', Icon: Info },
-];
+  { to: '/periksa', label: 'Periksa', icon: 'check' },
+  { to: '/panduan', label: 'Panduan', icon: 'guide' },
+  { to: '/jurnal', label: 'Jurnal', icon: 'journal' },
+  { to: '/cara-kerja', label: 'Cara kerja', icon: 'method' },
+] as const;
 
 function Shell() {
   const { pathname, hash } = useLocation();
@@ -39,9 +39,9 @@ function Shell() {
       <header className="site-header">
         <Brand />
         <nav aria-label="Navigasi utama">
-          {LINKS.map(({ to, label, Icon }) => (
+          {LINKS.map(({ to, label, icon }) => (
             <NavLink key={to} to={to}>
-              <Icon size={22} strokeWidth={1.8} aria-hidden="true" />
+              <NavIcon name={icon} />
               {label}
             </NavLink>
           ))}
@@ -73,14 +73,17 @@ function Shell() {
         </Routes>
       </main>
       <footer className="site-footer">
-        <p>
-          DermaScan memberi informasi umum untuk orang dewasa dan tidak menggantikan pemeriksaan
-          dokter.
-        </p>
-        <p>
-          Keadaan darurat: <a href="tel:119">119</a>
-        </p>
-        <Link to="/cara-kerja">Privasi dan batas kemampuan</Link>
+        <p className="footer-line">Kalau ragu, temui dokter.</p>
+        <div>
+          <p>
+            DermaScan memberi informasi umum untuk orang dewasa dan tidak menggantikan pemeriksaan
+            dokter.
+          </p>
+          <p>
+            Keadaan darurat: <a href="tel:119">119</a>
+          </p>
+          <Link to="/cara-kerja">Privasi dan batas kemampuan</Link>
+        </div>
       </footer>
     </>
   );

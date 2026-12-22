@@ -1,6 +1,8 @@
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { Search, X } from 'lucide-react';
-import SkinPatch from '../components/SkinPatch';
+import { Loop } from '../components/Ink';
+import { Lens } from '../components/SkinPatch';
+import SkinSlab from '../components/SkinSlab';
 import { guides } from '../guides';
 
 const ALL = 'Semua';
@@ -69,7 +71,10 @@ export default function Learn() {
               aria-pressed={c === category}
               onClick={() => update('kategori', c)}
             >
-              {c}
+              <span>
+                {c}
+                {c === category && <Loop />}
+              </span>
             </button>
           ))}
         </div>
@@ -78,17 +83,24 @@ export default function Learn() {
         {found.length} panduan
       </p>
       {found.length ? (
-        <ul className="guide-grid">
-          {found.map((g) => (
-            <li key={g.id}>
-              <Link to={`/panduan/${g.id}`} state={{ search: params.toString() }}>
-                <SkinPatch kind={g.skin} />
-                <h2>{g.title}</h2>
-                <p>{g.excerpt}</p>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        [...new Set(found.map((g) => g.category))].map((c) => (
+          <section className="shelf" key={c}>
+            <h2>{c}</h2>
+            <ul className="guide-grid">
+              {found
+                .filter((g) => g.category === c)
+                .map((g) => (
+                  <li key={g.id}>
+                    <Link to={`/panduan/${g.id}`} state={{ search: params.toString() }}>
+                      <Lens kind={g.skin} />
+                      <h3>{g.title}</h3>
+                      <p>{g.excerpt}</p>
+                    </Link>
+                  </li>
+                ))}
+            </ul>
+          </section>
+        ))
       ) : (
         <div className="empty">
           <h2>Tidak ada panduan yang cocok</h2>
@@ -127,21 +139,23 @@ export function Article() {
           <h1>{guide.title}</h1>
           <p>{guide.excerpt}</p>
         </div>
-        <SkinPatch kind={guide.skin} />
+        <Lens kind={guide.skin} ticks />
       </header>
       <div className="article-body">
         <div>
-          {guide.sections.map((s) => (
-            <section
-              key={s.title}
-              className={
-                s.title === 'Kapan ke dokter' || s.title.startsWith('Pergi') ? 'when' : undefined
-              }
-            >
-              <h2>{s.title}</h2>
-              <p>{s.body}</p>
-            </section>
-          ))}
+          {guide.sections.map((s) =>
+            s.title === 'Kapan ke dokter' || s.title.startsWith('Pergi') ? (
+              <SkinSlab className="when" key={s.title}>
+                <h2>{s.title}</h2>
+                <p>{s.body}</p>
+              </SkinSlab>
+            ) : (
+              <section key={s.title}>
+                <h2>{s.title}</h2>
+                <p>{s.body}</p>
+              </section>
+            ),
+          )}
           <p className="source">
             Diringkas dari{' '}
             <a href={guide.source.url} target="_blank" rel="noreferrer">
