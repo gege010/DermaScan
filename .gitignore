@@ -65,8 +65,9 @@ web/playwright-report/
 .env.*
 !.env.example
 !web/.env.example
-artifacts/
-premium-audit.json
 models/*.joblib
 *.tsbuildinfo
 models/compact/
+
+# Claude Code, machine-local settings
+.claude/settings.local.json
