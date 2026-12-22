@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
+import { BookOpen, ChartSpline, Info, ScanSearch } from 'lucide-react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { NavIcon } from './components/Ink';
 import { Brand } from './components/ui';
 import { SessionProvider } from './session';
 import Check from './pages/Check';
@@ -11,10 +11,10 @@ import Learn, { Article } from './pages/Learn';
 import Method from './pages/Method';
 
 const LINKS = [
-  { to: '/periksa', label: 'Periksa', icon: 'check' },
-  { to: '/panduan', label: 'Panduan', icon: 'guide' },
-  { to: '/jurnal', label: 'Jurnal', icon: 'journal' },
-  { to: '/cara-kerja', label: 'Cara kerja', icon: 'method' },
+  { to: '/periksa', label: 'Periksa', Icon: ScanSearch },
+  { to: '/panduan', label: 'Panduan', Icon: BookOpen },
+  { to: '/jurnal', label: 'Jurnal', Icon: ChartSpline },
+  { to: '/cara-kerja', label: 'Cara kerja', Icon: Info },
 ] as const;
 
 function Shell() {
@@ -39,9 +39,9 @@ function Shell() {
       <header className="site-header">
         <Brand />
         <nav aria-label="Navigasi utama">
-          {LINKS.map(({ to, label, icon }) => (
+          {LINKS.map(({ to, label, Icon }) => (
             <NavLink key={to} to={to}>
-              <NavIcon name={icon} />
+              <Icon size={23} strokeWidth={1.7} aria-hidden="true" />
               {label}
             </NavLink>
           ))}

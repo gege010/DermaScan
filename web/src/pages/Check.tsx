@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
+import { Plus } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import BodyMap from '../components/BodyMap';
-import { Choice, Ring } from '../components/Ink';
+import { Choice, Segments } from '../components/Controls';
 import Result from '../components/Result';
 import type { PhotoState } from '../components/Result';
-import SkinSlab from '../components/SkinSlab';
 import Story from '../components/Story';
 import { SymptomPicker } from '../components/Symptoms';
 import { LevelSlider } from '../components/ui';
@@ -220,9 +220,6 @@ export default function Check() {
               className={i < index ? 'done' : undefined}
               aria-current={i === index ? 'step' : undefined}
             >
-              <span className="mark" aria-hidden="true">
-                <Ring size={34} />
-              </span>
               {i < index ? (
                 <button type="button" onClick={() => go(String(i + 1))}>
                   {name}
@@ -236,25 +233,25 @@ export default function Check() {
 
         {step === '1' && (
           <Step title="Apakah kamu mengalami salah satu dari ini?">
-            <fieldset className="stack" data-error={errors.danger ? '' : undefined}>
+            <fieldset className="danger" data-error={errors.danger ? '' : undefined}>
               <legend className="sr-only">Tanda bahaya</legend>
-              {DANGER.map((d) => (
+              <div className="group">
+                {DANGER.map((d) => (
+                  <Choice
+                    key={d.id}
+                    checked={draft.danger.includes(d.id)}
+                    onChange={() => change({ danger: toggle(draft.danger, d.id), noDanger: false })}
+                  >
+                    {d.label}
+                  </Choice>
+                ))}
                 <Choice
-                  key={d.id}
-                  className="row"
-                  checked={draft.danger.includes(d.id)}
-                  onChange={() => change({ danger: toggle(draft.danger, d.id), noDanger: false })}
+                  checked={draft.noDanger}
+                  onChange={() => change({ danger: [], noDanger: !draft.noDanger })}
                 >
-                  {d.label}
+                  Tidak ada satu pun
                 </Choice>
-              ))}
-              <Choice
-                className="row"
-                checked={draft.noDanger}
-                onChange={() => change({ danger: [], noDanger: !draft.noDanger })}
-              >
-                Tidak ada satu pun
-              </Choice>
+              </div>
               <Problem text={errors.danger} />
             </fieldset>
             {draft.danger.length > 0 && (
@@ -288,19 +285,19 @@ export default function Check() {
             </fieldset>
             <fieldset data-error={errors.duration ? '' : undefined}>
               <legend>Sejak kapan?</legend>
-              <div className="options">
+              <Segments value={draft.duration} className="fill">
                 {DURATIONS.map((d) => (
-                  <Choice
-                    key={d.id}
-                    type="radio"
-                    name="duration"
-                    checked={draft.duration === d.id}
-                    onChange={() => change({ duration: d.id })}
-                  >
+                  <label key={d.id} data-on={draft.duration === d.id || undefined}>
+                    <input
+                      type="radio"
+                      name="duration"
+                      checked={draft.duration === d.id}
+                      onChange={() => change({ duration: d.id })}
+                    />
                     {d.label}
-                  </Choice>
+                  </label>
                 ))}
-              </div>
+              </Segments>
               <Problem text={errors.duration} />
             </fieldset>
             <LevelSlider
@@ -376,30 +373,16 @@ export default function Check() {
                     </div>
                   </>
                 ) : (
-                  <SkinSlab className="drop-slab">
-                    <label htmlFor="photo">
-                      <span className="aperture" aria-hidden="true">
-                        <svg viewBox="0 0 200 200">
-                          <circle cx="100" cy="100" r="94" />
-                          {[...Array(48)].map((_, i) => (
-                            <path
-                              key={i}
-                              d={`M100 14v${i % 4 ? 5 : 11}`}
-                              transform={`rotate(${i * 7.5} 100 100)`}
-                            />
-                          ))}
-                          <path d="M100 82v36M82 100h36" className="plus" />
-                        </svg>
-                      </span>
-                      <span>
-                        <strong>Pilih atau letakkan foto</strong>
-                        <span id="photo-help">
-                          JPG, PNG, atau WebP, paling besar 10 MB. Ambil dari jarak sekitar 10 cm
-                          dengan cahaya merata, tanpa filter, dan jangan sertakan seluruh wajah.
-                        </span>
-                      </span>
-                    </label>
-                  </SkinSlab>
+                  <label htmlFor="photo">
+                    <span className="viewfinder" aria-hidden="true">
+                      <Plus size={34} strokeWidth={1.5} />
+                    </span>
+                    <strong>Pilih atau letakkan foto</strong>
+                    <span id="photo-help">
+                      JPG, PNG, atau WebP, paling besar 10 MB. Ambil dari jarak sekitar 10 cm dengan
+                      cahaya merata, tanpa filter, dan jangan sertakan seluruh wajah.
+                    </span>
+                  </label>
                 )}
               </div>
               <Problem text={errors.photo} />
@@ -408,36 +391,38 @@ export default function Check() {
               <>
                 <fieldset>
                   <legend>Diambil dengan apa?</legend>
-                  <div className="options">
+                  <Segments value={draft.imageKind}>
                     {(
                       [
                         ['clinical', 'Kamera biasa'],
                         ['dermoscopy', 'Dermatoskop'],
                       ] as const
                     ).map(([id, name]) => (
-                      <Choice
-                        key={id}
-                        type="radio"
-                        name="kind"
-                        checked={draft.imageKind === id}
-                        onChange={() => change({ imageKind: id })}
-                      >
+                      <label key={id} data-on={draft.imageKind === id || undefined}>
+                        <input
+                          type="radio"
+                          name="kind"
+                          checked={draft.imageKind === id}
+                          onChange={() => change({ imageKind: id })}
+                        />
                         {name}
-                      </Choice>
+                      </label>
                     ))}
-                  </div>
+                  </Segments>
                 </fieldset>
                 <div data-error={errors.consent ? '' : undefined}>
                   <Choice
-                    className="row"
+                    className="group"
                     checked={draft.consent}
                     invalid={!!errors.consent}
                     onChange={() => change({ consent: !draft.consent })}
                   >
                     Saya setuju foto ini dikirim ke server DermaScan untuk diperiksa. Foto tidak
-                    disimpan, dan jawaban saya tidak ikut dikirim.{' '}
-                    <Link to="/cara-kerja">Cara kerjanya</Link>
+                    disimpan, dan jawaban saya tidak ikut dikirim.
                   </Choice>
+                  <p className="consent-link">
+                    <Link to="/cara-kerja">Ke mana data kamu pergi</Link>
+                  </p>
                   <Problem text={errors.consent} />
                 </div>
               </>

@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Choice, Loop } from '../components/Ink';
+import { Choice, Segments } from '../components/Controls';
 import LevelChart from '../components/LevelChart';
-import SkinPatch from '../components/SkinPatch';
+import Skin from '../components/Skin';
 import { Dialog, LevelSlider, levelWord } from '../components/ui';
 import { emptyForm, useSession } from '../session';
 import type { JournalForm } from '../session';
@@ -154,7 +154,7 @@ export default function Journal() {
               </button>
             )}
           </div>
-          <Choice className="row storage" checked={persistent} onChange={toggleStorage}>
+          <Choice className="storage" checked={persistent} onChange={toggleStorage}>
             <strong>Simpan di perangkat ini</strong>
             Tanpa ini, catatan hilang saat halaman ditutup. Siapa pun yang memakai browser ini bisa
             membacanya.
@@ -179,20 +179,20 @@ export default function Journal() {
             {message}
           </p>
           {areas.length > 1 && (
-            <div className="filters" role="group" aria-label="Grafik untuk bagian tubuh">
-              {areas.map((a) => (
-                <button
-                  key={a}
-                  type="button"
-                  aria-pressed={a === area}
-                  onClick={() => setChosen(a)}
-                >
-                  <span>
+            <div role="group" aria-label="Grafik untuk bagian tubuh">
+              <Segments value={area}>
+                {areas.map((a) => (
+                  <button
+                    key={a}
+                    type="button"
+                    aria-pressed={a === area}
+                    data-on={a === area || undefined}
+                    onClick={() => setChosen(a)}
+                  >
                     {a}
-                    {a === area && <Loop />}
-                  </span>
-                </button>
-              ))}
+                  </button>
+                ))}
+              </Segments>
             </div>
           )}
           <LevelChart entries={entries} area={area} />
@@ -200,9 +200,7 @@ export default function Journal() {
             <ol>
               {entries.map((n) => (
                 <li key={n.id}>
-                  <span className="lens-view" aria-hidden="true">
-                    <SkinPatch kind={`level${n.level ?? 0}`} />
-                  </span>
+                  <Skin kind={`level${n.level ?? 0}`} />
                   <div>
                     <div className="entry-head">
                       <time dateTime={n.date}>{long(n.date)}</time>

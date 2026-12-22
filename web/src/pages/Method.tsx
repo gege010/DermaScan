@@ -59,26 +59,22 @@ function Recall({ domain, title }: { domain: string; title: string }) {
   );
 }
 
-/** Left of the dashed line is the device, right of it the server. */
+/** A dot leaves the device and comes back. Only the photo crosses to the server. */
 function Route({ trip }: { trip: boolean }) {
   return (
     <dd className="route" aria-hidden="true">
-      <svg viewBox="0 0 320 92">
-        <path d="M200 6v64" className="border" />
-        <text x="0" y="88">
-          Perangkatmu
-        </text>
-        <text x="320" y="88" textAnchor="end">
-          Server
-        </text>
+      <svg viewBox="0 0 280 120">
+        <rect x="22" y="12" width="52" height="96" rx="12" />
+        <path d="M42 98h12" />
+        <rect x="190" y="30" width="68" height="26" rx="7" className={trip ? '' : 'off'} />
+        <rect x="190" y="64" width="68" height="26" rx="7" className={trip ? '' : 'off'} />
+        <path d="M201 43h.1M201 77h.1" className={trip ? 'dot' : 'dot off'} />
         <path
-          d={
-            trip
-              ? 'M26 38C90 8 190 4 262 20c30 7 26 32-4 34C190 60 110 60 46 46m12-9-13 9 14 8'
-              : 'M26 38C62 6 142 4 156 26s-34 38-110 21m13-10-14 10 14 8'
-          }
+          className="path"
+          d={trip ? 'M48 50C90 22 142 22 182 42M182 78C142 98 90 98 56 72' : 'M48 50h.1'}
         />
-        <circle cx="20" cy="42" r="8" />
+        <circle cx="48" cy="50" r="7" />
+        {!trip && <path className="path" d="M36 72a16 16 0 0 0 24 0" />}
       </svg>
     </dd>
   );

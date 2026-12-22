@@ -1,16 +1,13 @@
 import { useEffect, useId, useRef } from 'react';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Ring } from './Ink';
-import SkinPatch from './SkinPatch';
+import Skin from './Skin';
 
 export function Brand() {
   return (
     <Link className="brand" to="/" aria-label="DermaScan, ke beranda">
-      <span className="brand-mark" aria-hidden="true">
-        <Ring size={31} />
-      </span>
+      <span className="brand-mark" aria-hidden="true" />
       DermaScan
     </Link>
   );
@@ -63,6 +60,7 @@ export function Dialog({
 }
 const WORDS = ['Tidak terasa', 'Ringan', 'Cukup mengganggu', 'Sangat mengganggu'];
 export const levelWord = (n: number) => WORDS[n === 0 ? 0 : n <= 3 ? 1 : n <= 6 ? 2 : 3];
+/** The skin beside the slider reddens with the chosen level. */
 export function LevelSlider({
   id,
   value,
@@ -74,26 +72,22 @@ export function LevelSlider({
 }) {
   return (
     <div className="level">
-      <label htmlFor={id}>Seberapa mengganggu?</label>
-      <output htmlFor={id}>
-        <strong>{value}</strong> {levelWord(value)}
-      </output>
-      <div className="level-strip">
-        <SkinPatch kind="heat" />
+      <Skin kind={`level${value}`} />
+      <div>
+        <label htmlFor={id}>Seberapa mengganggu?</label>
+        <output htmlFor={id}>
+          <strong key={value}>{value}</strong> {levelWord(value)}
+        </output>
         <input
           id={id}
           type="range"
           min={0}
           max={10}
           value={value}
+          style={{ '--at': value / 10 } as CSSProperties}
           aria-valuetext={`${value} dari 10, ${levelWord(value).toLowerCase()}`}
           onChange={(e) => onChange(Number(e.target.value))}
         />
-        <svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
-          {[...Array(11)].map((_, i) => (
-            <path key={i} vectorEffect="non-scaling-stroke" d={`M${i * 10} 0v${i % 5 ? 5 : 10}`} />
-          ))}
-        </svg>
       </div>
     </div>
   );
