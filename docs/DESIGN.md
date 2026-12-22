@@ -2,9 +2,9 @@
 
 ## Idea
 
-Dermatologists mark skin with gentian violet ink and look at it through a dermatoscope. DermaScan borrows both. Skin is the surface, violet ink marks what matters, and a round lens shows it up close. The logo is one spot ringed with a marker.
+A white studio with one subject: skin. The interface around it stays neutral and quiet, so the only colourful material on a page is the skin itself, lit like a product. A dermatoscope lens shows it up close. The single accent is gentian violet, the ink clinicians mark skin with. The logo is a violet lens ring around a globe of skin.
 
-The skin is drawn by a shader (`web/src/skin/renderer.ts`), so no patient photo is needed. Visitors choose one of six skin tones, and the hero, guide pictures, body map and panels follow. On the darkest tones the ink turns white to stay readable.
+The skin is drawn by a shader (`web/src/skin/renderer.ts`), so no patient photo is needed. Visitors choose one of six skin tones, and the hero, the globes, the body map, the skin layers and the logo follow.
 
 ## Tokens
 
@@ -12,41 +12,42 @@ All tokens are at the top of `web/src/styles.css`.
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--gentian` | `#43259a` | Actions, links, selection, chart marks |
-| `--gentian-deep` | `#2c1770` | Footer, pressed states |
-| `--ink` / `--muted` | `#1b1238` / `#5a5370` | Text |
-| `--paper` | `#ffffff` | Page |
-| `--skin` | chosen tone | Skin surfaces |
-| `--danger` | `#b0182b` | Emergency advice and deletion only |
+| `--gentian` | `#4a2bc2` | Actions, links, selection, chart marks |
+| `--gentian-wash` | `#efecfb` | Selected tiles, "when to see a doctor" |
+| `--ink` / `--muted` | `#17141f` / `#605c6b` | Text |
+| `--paper` / `--mist` | `#ffffff` / `#f5f4f7` | Page, and the one quiet surface on it |
+| `--danger` | `#b9152d` | Emergency advice, errors and deletion only |
+| `--skin` | chosen tone | Skin |
+| `--r-s`, `--r-m`, `--r-l` | 14, 22, 32 px | Fields, tiles, panels. Controls are full pills |
+| `--quick`, `--calm`, `--ease` | 0.18 s, 0.42 s, ease out | Feedback, and things that move |
 
-Headings use Familjen Grotesk. Everything else uses Atkinson Hyperlegible Next, which was drawn for readers with low vision. Both ship with the app.
+The typeface is Mona Sans, shipped with the app. Headings are weight 600 with tight tracking; hierarchy comes from size and grey, not from more weights or colours.
 
 ## Components
 
-Every component is built from the same three things: marker ink, the lens and skin.
-
 | Component | Form | Code |
 | --- | --- | --- |
-| Primary button | A swab of ink; hover lays down a second coat | `.button`, `--swab` |
-| Secondary button, active page | An underline stroke | `.button.quiet`, `--stroke` |
-| Checkbox, radio, step | The logo's spot, ringed when chosen | `Choice` in `Ink.tsx` |
-| Tab, filter, advice level | The chosen word is circled | `Loop` in `Ink.tsx` |
-| Complaint, guide, journal entry | Skin seen through the lens | `Lens`, `SkinPatch` |
-| Severity | A lens sliding over skin that reddens | `LevelSlider` |
-| Body map | A figure cut from skin, with the chosen part ringed | `BodyMap` |
+| Primary and secondary button | Violet pill, neutral pill | `.button`, `.button.quiet` |
+| Tabs, filters, short single choices, advice level | One track with a sliding thumb | `Segments` in `Controls.tsx` |
+| Checkbox and radio lists | Grouped rows with a round tick | `Choice` in `Controls.tsx`, `.group` |
+| Complaint, guide, journal entry | A small globe of skin showing the condition | `Skin` |
+| Severity | A slider beside skin that reddens | `LevelSlider` |
+| Body map | A softly lit figure; the chosen part turns violet | `BodyMap` |
 | Answers | One sentence that fills in, ready to read to a doctor | `Story` |
-| Skin layers | An ink plate, drawn from a fixed seed | `Layers` |
-| Photo picker, "when to see a doctor" | A block of evenly lit skin | `SkinSlab` |
+| Skin layers | A cross-section; other layers fade back | `Layers` |
+| Journal chart | One line, soft fill, and a tooltip that follows the pointer | `LevelChart` |
 
 New components should reuse one of these forms before adding another.
 
 ## Rules
 
-- The lens hero is the one bold moment. Other pages stay white, and skin appears only where it carries meaning.
-- Circles are for skin seen through a lens. Controls are ink strokes. There are no rounded cards, pills or tinted panels.
+- The lens hero is the one bold moment. Everything else is white space, type and globes.
+- Circles are skin or the lens. A panel is `--mist` without a border or shadow. Shadows belong only to things that float: the thumb, the tooltip, the hero note, dialogs and the lens.
 - Skin art is an illustration, and the guides say so. Never present it as a clinical photo.
-- Red means "act now". Do not use it for decoration or ordinary validation.
-- No small labels above headings, all-caps text, gradients, card shadows or icons used as decoration.
-- Motion only answers an action. `prefers-reduced-motion` removes it.
-- Body text is 17 px and only captions go below 15 px. Controls are at least 44 px high on touch screens. WCAG 2.2 AA is checked in CI.
-- The page works without WebGL: the skin falls back to a flat tone. The same flat tone shows while the shader compiles in the background. Without a GPU it is drawn at a lower resolution. Pictures are drawn one at a time, and only near the screen.
+- Red means "act now" or "something is wrong". It is never decoration.
+- No small labels above headings, all-caps text, gradient text or decorative icons.
+- Motion answers an action. The exception is skin fading in when it is ready. `prefers-reduced-motion` removes both.
+- Body text is 17 px. Controls are at least 44 px high. WCAG 2.2 AA is checked in CI.
+- Links do not sit inside checkbox rows, because the whole row is the target.
+- The page works without WebGL: a CSS globe in the chosen tone stands in, and also shows while the shader compiles in the background. Without a GPU the skin is drawn at a lower resolution. Pictures are drawn one at a time, and only near the screen.
+- The shader has five feature slots (`MAX`). More slots slow the first visit.

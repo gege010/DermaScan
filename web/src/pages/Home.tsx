@@ -1,9 +1,8 @@
 import { Link } from 'react-router-dom';
-import { Loop } from '../components/Ink';
 import Layers from '../components/Layers';
 import LevelChart from '../components/LevelChart';
+import Skin from '../components/Skin';
 import SkinHero from '../components/SkinHero';
-import SkinSlab from '../components/SkinSlab';
 import { SymptomLinks } from '../components/Symptoms';
 import { guides } from '../guides';
 
@@ -15,6 +14,12 @@ const SAMPLE = [7, 7, 6, 6, 4, 5, 3, 2].map((level, i) => ({
   level,
 }));
 
+const FEATURED = [
+  { id: 'changing-skin', text: 'Tahi lalat mana yang perlu diperiksa?' },
+  { id: 'dark-marks', text: 'Bercak gelap setelah luka atau jerawat' },
+  { id: 'ringworm', text: 'Ruam yang sering berbentuk cincin' },
+];
+
 export default function Home() {
   return (
     <>
@@ -25,7 +30,7 @@ export default function Home() {
           rumah dan kapan harus ke dokter.
         </p>
         <div className="actions">
-          <Link className="button on-skin" to="/periksa">
+          <Link className="button" to="/periksa">
             Periksa keluhan
           </Link>
           <Link className="text-link" to="/contoh">
@@ -37,12 +42,8 @@ export default function Home() {
         <h2 id="complaints-title">Apa yang sedang kamu alami?</h2>
         <SymptomLinks />
         <p className="emergency-line">
-          Sulit bernapas, atau kulit melepuh disertai demam?{' '}
-          <a href="tel:119">
-            Telepon 119
-            <Loop />
-          </a>{' '}
-          atau langsung ke IGD.
+          Sulit bernapas, atau kulit melepuh disertai demam? <a href="tel:119">Telepon 119</a> atau
+          langsung ke IGD.
         </p>
       </section>
       <Layers />
@@ -62,30 +63,28 @@ export default function Home() {
           <p className="hint">Contoh dari data rekaan.</p>
         </div>
       </section>
-      <section className="container" aria-labelledby="guides-title">
-        <div className="guide-feature">
-          <SkinSlab calm="left" features={[{ x: 0.76, y: 0.5, r: 62, type: 'mole' }]}>
-            <Link to="/panduan/changing-skin">
-              <h2 id="guides-title">Tahi lalat mana yang perlu diperiksa?</h2>
-              <span>Baca panduannya</span>
-            </Link>
-          </SkinSlab>
-          <div>
-            <p>Setiap panduan diringkas dari sumber medis publik, dan tautan aslinya selalu ada.</p>
-            <ul>
-              {['itchy-skin', 'dark-marks', 'ringworm', 'contact-dermatitis'].map((id) => {
-                const g = guides.find((x) => x.id === id)!;
-                return (
-                  <li key={id}>
-                    <Link to={`/panduan/${id}`}>{g.title}</Link>
-                  </li>
-                );
-              })}
-            </ul>
-            <Link className="button quiet" to="/panduan">
-              Semua {guides.length} panduan
-            </Link>
-          </div>
+      <section className="container guides" aria-labelledby="guides-title">
+        <div className="section-head">
+          <h2 id="guides-title">Pahami kulitmu lebih dalam</h2>
+          <p>Diringkas dari sumber medis publik, dan tautan aslinya selalu ada.</p>
+        </div>
+        <ul className="tiles">
+          {FEATURED.map(({ id, text }) => {
+            const g = guides.find((x) => x.id === id)!;
+            return (
+              <li key={id}>
+                <Link to={`/panduan/${id}`}>
+                  <h3>{text}</h3>
+                  <Skin kind={g.skin} />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="actions center">
+          <Link className="button quiet" to="/panduan">
+            Lihat semua {guides.length} panduan
+          </Link>
         </div>
       </section>
     </>

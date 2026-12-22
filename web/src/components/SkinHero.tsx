@@ -1,38 +1,37 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
+import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useSession } from '../session';
 import { drawSkin, onSkinReady } from '../skin/renderer';
 import type { Feature } from '../skin/renderer';
 import { TONES } from '../skin/tones';
-import { Ring } from './Ink';
 
 type Point = { x: number; y: number };
 const SPOTS = [
   {
     name: 'Tahi lalat',
     type: 'mole',
-    wide: [0.79, 0.3],
-    tall: [0.64, 0.56],
-    r: 21,
+    wide: [0.5, 0.46],
+    tall: [0.5, 0.37],
+    r: 24,
     text: 'Lewat lensa, pigmennya membentuk jaring. Periksakan bila ukuran, bentuk, atau warnanya berubah.',
     to: '/panduan/changing-skin',
   },
   {
     name: 'Jerawat',
     type: 'papule',
-    wide: [0.92, 0.6],
-    tall: [0.88, 0.71],
-    r: 12,
+    wide: [0.76, 0.55],
+    tall: [0.86, 0.63],
+    r: 15,
     text: 'Pori yang tersumbat dan meradang. Jangan dipencet, karena bisa berbekas.',
     to: '/panduan/acne',
   },
   {
     name: 'Kulit kering',
     type: 'dry',
-    wide: [0.6, 0.68],
-    tall: [0.19, 0.68],
-    r: 50,
+    wide: [0.23, 0.58],
+    tall: [0.18, 0.65],
+    r: 52,
     text: 'Alur kulit melebar dan sisiknya terangkat. Pelembap membantu menahan air.',
     to: '/panduan/dry-skin',
   },
@@ -48,10 +47,13 @@ export default function SkinHero({ children }: { children: ReactNode }) {
   const [lens, setLens] = useState<Point | null>(null);
 
   const wide = size.w >= 860;
-  const radius = wide ? Math.min(172, size.h * 0.25) : Math.min(104, size.w * 0.27);
+  const radius = wide ? 156 : Math.min(118, size.w * 0.25);
+  // Only the top of a very large globe shows, like a horizon.
+  const curve = Math.max(size.w * 0.78, 470);
+  const globe = { x: size.w / 2, y: curve + 14, r: curve };
   const spots = SPOTS.map((s) => {
     const [x, y] = wide ? s.wide : s.tall;
-    return { ...s, x: x * size.w, y: y * size.h, r: wide ? s.r : s.r * 0.72 };
+    return { ...s, x: x * size.w, y: y * size.h, r: wide ? s.r : s.r * 0.74 };
   });
   const position = lens ?? { x: spots[0].x, y: spots[0].y };
   const near = spots.reduce((a, b) =>
@@ -78,8 +80,8 @@ export default function SkinHero({ children }: { children: ReactNode }) {
     const draw = () => {
       const marks: Feature[] = spots.map((s) => ({ x: s.x, y: s.y, r: s.r, type: s.type }));
       drawSkin(canvas.current!, tone.hex, {
-        scale: wide ? 15 : 12,
-        calm: wide ? 'left' : 'ends',
+        scale: wide ? 9 : 7,
+        globe,
         features: marks,
         lens: { ...position, r: radius, zoom: 3 },
       });
@@ -90,7 +92,7 @@ export default function SkinHero({ children }: { children: ReactNode }) {
       cancelAnimationFrame(id);
       forget();
     };
-    // `spots`, `radius` and `wide` follow from `size`.
+    // `spots`, `globe`, `radius` and `wide` follow from `size`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [size, position.x, position.y, tone]);
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
@@ -131,49 +133,70 @@ export default function SkinHero({ children }: { children: ReactNode }) {
   const spot = active ? near : null;
 
   return (
-    <section className="hero" ref={root}>
-      <canvas ref={canvas} className="hero-skin" aria-hidden="true" />
+    <section className="hero">
       <div className="hero-copy">{children}</div>
-      {!!size.w && (
-        <>
-          {spots.map((s) => (
+      <div className="stage" ref={root}>
+        <canvas ref={canvas} aria-hidden="true" />
+        {!!size.w && (
+          <>
+            {spots.map((s) => (
+              <button
+                key={s.name}
+                type="button"
+                className={`spot ${active === s.name ? 'under-lens' : ''}`}
+                style={{ left: s.x, top: s.y, width: s.r * 2.9, height: s.r * 2.9 }}
+                aria-pressed={active === s.name}
+                onClick={() => glide({ x: s.x, y: s.y })}
+              >
+                <span>{s.name}</span>
+              </button>
+            ))}
             <button
-              key={s.name}
               type="button"
-              className={`spot ${active === s.name ? 'under-lens' : ''}`}
-              style={{ left: s.x, top: s.y, width: s.r * 3.1, height: s.r * 3.1 }}
-              aria-pressed={active === s.name}
-              onClick={() => glide({ x: s.x, y: s.y })}
+              className="lens"
+              style={{ left: position.x, top: position.y, width: radius * 2, height: radius * 2 }}
+              aria-label="Lensa pembesar. Geser, atau gunakan tombol panah."
+              onPointerDown={(e) => {
+                cancelAnimationFrame(frame.current);
+                dragging.current = true;
+                e.currentTarget.setPointerCapture(e.pointerId);
+              }}
+              onPointerMove={drag}
+              onPointerUp={() => (dragging.current = false)}
+              onPointerCancel={() => (dragging.current = false)}
+              onKeyDown={nudge}
             >
-              <Ring size={s.r * 3.1} />
-              <span>{s.name}</span>
+              <svg viewBox="0 0 200 200" aria-hidden="true">
+                {[...Array(72)].map((_, i) => (
+                  <path
+                    key={i}
+                    d={`M100 ${i % 6 ? 3.6 : 4.6}v${i % 6 ? 2 : 4}`}
+                    transform={`rotate(${i * 5} 100 100)`}
+                  />
+                ))}
+              </svg>
             </button>
-          ))}
-          <button
-            type="button"
-            className="lens"
-            style={{ left: position.x, top: position.y, width: radius * 2, height: radius * 2 }}
-            aria-label="Lensa pembesar. Geser, atau gunakan tombol panah."
-            onPointerDown={(e) => {
-              cancelAnimationFrame(frame.current);
-              dragging.current = true;
-              e.currentTarget.setPointerCapture(e.pointerId);
-            }}
-            onPointerMove={drag}
-            onPointerUp={() => (dragging.current = false)}
-            onPointerCancel={() => (dragging.current = false)}
-            onKeyDown={nudge}
-          >
-            <svg viewBox="0 0 200 200" aria-hidden="true">
-              <circle cx="100" cy="100" r="97" className="lens-rim" />
-              {[...Array(13)].map((_, i) => (
-                <path key={i} d={`M${64 + i * 6} 181v${i % 3 ? 4 : 8}`} className="lens-tick" />
-              ))}
-            </svg>
-          </button>
-        </>
-      )}
+          </>
+        )}
+      </div>
       <div className="hero-foot">
+        <fieldset className="tones">
+          <legend className="sr-only">Warna kulit</legend>
+          {TONES.map((t) => (
+            <label key={t.name} style={{ '--tone': t.hex } as CSSProperties}>
+              <input
+                type="radio"
+                name="tone"
+                aria-label={t.name}
+                checked={tone.name === t.name}
+                onChange={() => setTone(t)}
+              />
+            </label>
+          ))}
+        </fieldset>
+        <p className="tone-name" aria-hidden="true">
+          Warna kulit: {tone.name.toLowerCase()}
+        </p>
         <p className="lens-note" role="status">
           {spot ? (
             <>
@@ -182,25 +205,10 @@ export default function SkinHero({ children }: { children: ReactNode }) {
           ) : (
             <>
               <strong>Alur kulit.</strong> Pola garis halus ini berbeda di tiap bagian tubuh. Geser
-              lensa ke area yang dilingkari.
+              lensa ke titik yang ditandai.
             </>
           )}
         </p>
-        <fieldset className="tones">
-          <legend>Warna kulit</legend>
-          {TONES.map((t) => (
-            <label key={t.name} title={t.name} style={{ color: t.hex }}>
-              <input
-                type="radio"
-                name="tone"
-                aria-label={t.name}
-                checked={tone.name === t.name}
-                onChange={() => setTone(t)}
-              />
-              {tone.name === t.name && <Ring size={42} />}
-            </label>
-          ))}
-        </fieldset>
       </div>
     </section>
   );

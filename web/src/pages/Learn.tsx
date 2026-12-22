@@ -1,8 +1,7 @@
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
-import { Search, X } from 'lucide-react';
-import { Loop } from '../components/Ink';
-import { Lens } from '../components/SkinPatch';
-import SkinSlab from '../components/SkinSlab';
+import { ChevronLeft, Search, X } from 'lucide-react';
+import { Segments } from '../components/Controls';
+import Skin from '../components/Skin';
 import { guides } from '../guides';
 
 const ALL = 'Semua';
@@ -63,20 +62,20 @@ export default function Learn() {
             </button>
           )}
         </div>
-        <div className="filters" role="group" aria-label="Kategori">
-          {[ALL, ...new Set(guides.map((g) => g.category))].map((c) => (
-            <button
-              key={c}
-              type="button"
-              aria-pressed={c === category}
-              onClick={() => update('kategori', c)}
-            >
-              <span>
+        <div role="group" aria-label="Kategori">
+          <Segments value={category}>
+            {[ALL, ...new Set(guides.map((g) => g.category))].map((c) => (
+              <button
+                key={c}
+                type="button"
+                aria-pressed={c === category}
+                data-on={c === category || undefined}
+                onClick={() => update('kategori', c)}
+              >
                 {c}
-                {c === category && <Loop />}
-              </span>
-            </button>
-          ))}
+              </button>
+            ))}
+          </Segments>
         </div>
       </div>
       <p className="count" role="status">
@@ -92,7 +91,7 @@ export default function Learn() {
                 .map((g) => (
                   <li key={g.id}>
                     <Link to={`/panduan/${g.id}`} state={{ search: params.toString() }}>
-                      <Lens kind={g.skin} />
+                      <Skin kind={g.skin} />
                       <h3>{g.title}</h3>
                       <p>{g.excerpt}</p>
                     </Link>
@@ -135,20 +134,23 @@ export function Article() {
     <article className="container page article">
       <header>
         <div>
-          <Link to={{ pathname: '/panduan', search }}>Kembali ke panduan</Link>
+          <Link className="back" to={{ pathname: '/panduan', search }}>
+            <ChevronLeft size={18} aria-hidden="true" />
+            Semua panduan
+          </Link>
           <h1>{guide.title}</h1>
           <p>{guide.excerpt}</p>
         </div>
-        <Lens kind={guide.skin} ticks />
+        <Skin kind={guide.skin} />
       </header>
       <div className="article-body">
         <div>
           {guide.sections.map((s) =>
             s.title === 'Kapan ke dokter' || s.title.startsWith('Pergi') ? (
-              <SkinSlab className="when" key={s.title}>
+              <section className="when" key={s.title}>
                 <h2>{s.title}</h2>
                 <p>{s.body}</p>
-              </SkinSlab>
+              </section>
             ) : (
               <section key={s.title}>
                 <h2>{s.title}</h2>

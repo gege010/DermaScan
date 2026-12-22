@@ -49,11 +49,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [tone, setTone] = useState(TONES[2]);
 
   useEffect(() => {
-    const style = document.documentElement.style;
-    style.setProperty('--skin', tone.hex);
-    style.setProperty('--skin-ink', tone.ink);
-    style.setProperty('--mark', tone.mark);
-    style.setProperty('--on-mark', tone.onMark);
+    document.documentElement.style.setProperty('--skin', tone.hex);
   }, [tone]);
   useEffect(() => {
     function sync(event: StorageEvent) {

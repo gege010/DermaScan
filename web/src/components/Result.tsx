@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { Check, Clock, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { guideFor, guidesForSymptoms } from '../guides';
 import type { PhotoResult } from '../photo';
 import type { Answers, Guidance } from '../triage';
-import { Choice, Loop, Mark } from './Ink';
-import { Lens } from './SkinPatch';
+import { Choice, Segments } from './Controls';
+import Skin from './Skin';
 import Story from './Story';
 
 export type PhotoState =
@@ -21,6 +22,7 @@ const LEVELS = {
   urgent: 'IGD',
 } as const;
 
+const ICONS = { do: Check, avoid: X, watch: Clock };
 function List({
   title,
   items,
@@ -31,13 +33,16 @@ function List({
   kind: 'do' | 'avoid' | 'watch';
 }) {
   if (!items.length) return null;
+  const Icon = ICONS[kind];
   return (
     <section className={kind}>
       <h2>{title}</h2>
       <ul>
         {[...new Set(items)].map((item) => (
           <li key={item}>
-            <Mark kind={kind} />
+            <span className="bullet" aria-hidden="true">
+              <Icon size={14} strokeWidth={2.6} />
+            </span>
             {item}
           </li>
         ))}
@@ -54,7 +59,7 @@ function Attention({ grid }: { grid: number[][] }) {
     canvas.height = grid.length;
     const context = canvas.getContext('2d')!;
     const image = context.createImageData(canvas.width, canvas.height);
-    grid.flat().forEach((v, i) => image.data.set([84, 40, 214, Math.round(v * 215)], i * 4));
+    grid.flat().forEach((v, i) => image.data.set([74, 43, 194, Math.round(v * 200)], i * 4));
     context.putImageData(image, 0, 0);
   }, [grid]);
   return <canvas ref={ref} className="attention" aria-hidden="true" />;
@@ -180,16 +185,15 @@ export default function Result({
   return (
     <div className={`result level-${guidance.level}`}>
       <header className="result-head">
-        <ol className="scale" aria-label={`Tingkat saran: ${LEVELS[guidance.level]}`}>
-          {levels.map(([id, name], i) => (
-            <li key={id} className={i === at ? 'on' : ''} aria-current={i === at || undefined}>
-              <span>
+        <Segments value={guidance.level} className="scale">
+          <ol aria-label={`Tingkat saran: ${LEVELS[guidance.level]}`}>
+            {levels.map(([id, name], i) => (
+              <li key={id} data-on={i === at || undefined} aria-current={i === at || undefined}>
                 {name}
-                {i === at && <Loop />}
-              </span>
-            </li>
-          ))}
-        </ol>
+              </li>
+            ))}
+          </ol>
+        </Segments>
         <h1 id="step-title" tabIndex={-1}>
           {guidance.title}
         </h1>
@@ -233,7 +237,7 @@ export default function Result({
             {related.map((g) => (
               <li key={g.id}>
                 <Link to={`/panduan/${g.id}`}>
-                  <Lens kind={g.skin} />
+                  <Skin kind={g.skin} />
                   <span>{g.title}</span>
                 </Link>
               </li>
