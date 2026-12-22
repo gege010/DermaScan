@@ -214,3 +214,57 @@ test('visual proof and responsive navigation', async ({ page }, testInfo) => {
     await expect(page.getByRole('navigation', { name: 'Navigasi seluler' })).not.toBeVisible();
   }
 });
+
+test('keyboard section navigation, rejected replacement and incomplete response recovery', async ({
+  page,
+}) => {
+  await page.goto('/analisis');
+  const photo = page.getByRole('button', { name: /Foto$/ });
+  await photo.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#Foto')).toBeFocused();
+  const file = page.locator('input[type=file]');
+  const fixture = fileURLToPath(new URL('./synthetic.png', import.meta.url));
+  await file.setInputFiles(fixture);
+  const consent = page.getByRole('checkbox', { name: /Saya setuju foto/ });
+  await consent.check();
+  await file.setInputFiles({
+    name: 'invalid.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('invalid'),
+  });
+  await expect(page.locator('#photo-error')).toContainText('Pilih foto lain');
+  await expect(consent).not.toBeChecked();
+  await expect(page.getByAltText('Pratinjau foto kulit yang dipilih')).toHaveCount(0);
+  await file.setInputFiles(fixture);
+  await consent.check();
+  await page.route('**/api/v1/analyze', (route) => route.fulfill({ json: { assessment: {} } }));
+  await page.getByRole('button', { name: 'Pahami kulitku' }).click();
+  await expect(page.getByRole('alert')).toContainText('tidak lengkap');
+  await page.route('**/api/v1/analyze', (route) => route.fulfill({ json: assessment }));
+  await page.getByRole('button', { name: 'Coba lagi', exact: true }).click();
+  await expect(page.getByRole('heading', { name: assessment.assessment.title })).toBeVisible();
+});
+
+test('one click opens a synthetic result without an API or personal data', async ({ page }) => {
+  await page.goto('/');
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (['xhr', 'fetch'].includes(request.resourceType()) || request.method() !== 'GET')
+      requests.push(request.url());
+  });
+  await page.getByRole('link', { name: 'Coba simulasi' }).click();
+  await expect(page.getByRole('heading', { name: 'Hasil simulasi' })).toBeVisible();
+  await expect(page.getByText(/Kasus fiktif/)).toBeVisible();
+  await expect(page.getByText(/Kulit pipi terasa/)).toBeVisible();
+  await expect(page.locator('.next-steps li')).toHaveCount(3);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth && !localStorage.length,
+    ),
+  ).toBe(true);
+  expect(requests).toEqual([]);
+  await page.getByRole('link', { name: 'Mulai analisis sendiri' }).click();
+  await expect(page.getByRole('heading', { name: 'Mulai dari ceritamu.' })).toBeVisible();
+  await expect(page.locator('input[type=file]')).toHaveValue('');
+});
