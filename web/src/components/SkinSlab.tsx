@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { useSession } from '../session';
-import { drawSkin } from '../skin/renderer';
+import { drawSkin, whenSeen } from '../skin/renderer';
 import type { Feature, Scene } from '../skin/renderer';
 
 /** A block of evenly lit skin that text can sit on. Feature positions are 0-1. */
@@ -21,7 +21,7 @@ export default function SkinSlab({
   const spots = JSON.stringify(features);
   useEffect(() => {
     const canvas = ref.current!;
-    const observer = new ResizeObserver(() => {
+    return whenSeen(canvas, () => {
       const { clientWidth: w, clientHeight: h } = canvas;
       const scaled = (JSON.parse(spots) as Feature[]).map((f) => ({
         ...f,
@@ -30,8 +30,6 @@ export default function SkinSlab({
       }));
       drawSkin(canvas, tone.hex, { scale: 15, calm, seed: 3, features: scaled });
     });
-    observer.observe(canvas);
-    return () => observer.disconnect();
   }, [tone, calm, spots]);
   return (
     <div className={`skin-slab ${className}`}>

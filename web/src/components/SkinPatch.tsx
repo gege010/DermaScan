@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useSession } from '../session';
-import { drawSkin } from '../skin/renderer';
+import { drawSkin, whenSeen } from '../skin/renderer';
 import type { Feature } from '../skin/renderer';
 
 /** Every kind below matches the `skin` field of a guide. */
@@ -96,9 +96,7 @@ export default function SkinPatch({ kind, className = '' }: { kind: string; clas
       const small = kind === 'body' || Math.min(w, h) < 60 ? { calm: 'all' as const } : {};
       drawSkin(canvas, tone.hex, { scale, features: features(kind, w, h), seed, ...small });
     };
-    const observer = new ResizeObserver(draw);
-    observer.observe(canvas);
-    return () => observer.disconnect();
+    return whenSeen(canvas, draw);
   }, [kind, tone]);
   return <canvas ref={ref} className={`skin-patch ${className}`} aria-hidden="true" />;
 }

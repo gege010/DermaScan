@@ -49,4 +49,4 @@ New components should reuse one of these forms before adding another.
 - No small labels above headings, all-caps text, gradients, card shadows or icons used as decoration.
 - Motion only answers an action. `prefers-reduced-motion` removes it.
 - Body text is 17 px and only captions go below 15 px. Controls are at least 44 px high on touch screens. WCAG 2.2 AA is checked in CI.
-- The page works without WebGL: the skin falls back to a flat tone.
+- The page works without WebGL: the skin falls back to a flat tone. Without a GPU it is drawn at a lower resolution. Pictures are drawn one at a time, and only near the screen.
