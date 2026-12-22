@@ -152,11 +152,24 @@ function probe(canvas: HTMLCanvasElement, gl: WebGLRenderingContext, at: Engine[
   }
   return best;
 }
-function start(): Engine | null {
+const listeners = new Set<() => void>();
+let starting = false;
+/** Runs `redraw` whenever the shader becomes ready, which can take seconds on a first visit. */
+export function onSkinReady(redraw: () => void) {
+  listeners.add(redraw);
+  return () => void listeners.delete(redraw);
+}
+function settle(result: Engine | null) {
+  engine = result;
+  starting = false;
+  if (result) listeners.forEach((redraw) => redraw());
+}
+/** Compiles off the main thread where the browser allows it, so the page stays usable. */
+function start() {
+  starting = true;
   const canvas = document.createElement('canvas');
-  // A canvas that refused one context can still give another.
   const gl = canvas.getContext('webgl', { antialias: false, preserveDrawingBuffer: true });
-  if (!gl) return null;
+  if (!gl) return settle(null);
   const program = gl.createProgram();
   for (const [type, source] of [
     [gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'],
@@ -168,6 +181,18 @@ function start(): Engine | null {
     gl.attachShader(program, shader);
   }
   gl.linkProgram(program);
+  const parallel = gl.getExtension('KHR_parallel_shader_compile');
+  const check = () => {
+    // Any other question about the program would wait for the compiler.
+    if (parallel && !gl.isContextLost()) {
+      if (!gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR))
+        return void setTimeout(check, 50);
+    }
+    settle(finish(canvas, gl, program));
+  };
+  setTimeout(check);
+}
+function finish(canvas: HTMLCanvasElement, gl: WebGLRenderingContext, program: WebGLProgram) {
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
   gl.useProgram(program);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -180,9 +205,9 @@ function start(): Engine | null {
   return { canvas, gl, at, slow: probe(canvas, gl, at) > 6 };
 }
 
-/** Returns false when WebGL is missing; the caller's flat skin colour then stays visible. */
+/** Returns false while the shader compiles or without WebGL; the flat skin colour stays visible. */
 export function drawSkin(target: HTMLCanvasElement, tone: string, scene: Scene): boolean {
-  if (engine === undefined) engine = start();
+  if (engine === undefined && !starting) start();
   const width = target.clientWidth;
   const height = target.clientHeight;
   if (!engine || !width || !height) return false;
@@ -251,10 +276,12 @@ export function whenSeen(canvas: HTMLCanvasElement, draw: () => void) {
     stale = false;
     draw();
   };
-  const size = new ResizeObserver(() => {
+  const redraw = () => {
     stale = true;
     ask();
-  });
+  };
+  const size = new ResizeObserver(redraw);
+  const forget = onSkinReady(redraw);
   const view = new IntersectionObserver(
     (entries) => {
       near = entries[entries.length - 1].isIntersecting;
@@ -267,6 +294,7 @@ export function whenSeen(canvas: HTMLCanvasElement, draw: () => void) {
   view.observe(canvas);
   watched.add(run);
   return () => {
+    forget();
     size.disconnect();
     view.disconnect();
     waiting.delete(run);
