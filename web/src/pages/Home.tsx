@@ -20,16 +20,16 @@ export default function Home() {
             Kenali kulitmu <em>lebih dekat.</em>
           </h1>
           <p className="hero-description">
-            Pahami keluhan kulit lewat foto dan gejala, baca panduan bersumber, dan catat perubahan
-            kulitmu secara pribadi.
+            Ceritakan gejala dan tambahkan foto untuk memahami langkah berikutnya. Hasilnya bersifat
+            edukatif, bukan diagnosis.
           </p>
           <div className="hero-actions">
             <Link className="button primary" to="/analisis">
               Mulai kenali kulit
               <ArrowUpRight size={19} />
             </Link>
-            <Link className="quiet-link" to="/panduan">
-              Lihat panduan
+            <Link className="quiet-link" to="/demo">
+              Coba simulasi
               <ArrowRight size={16} />
             </Link>
           </div>
@@ -41,7 +41,7 @@ export default function Home() {
         <div className="hero-visual">
           <div className="visual-caption">
             <span>ATLAS KULIT</span>
-            <span>Ilustrasi edukatif</span>
+            <span>Pilih lapisan di bawah</span>
           </div>
           <SkinStudy />
         </div>
@@ -55,7 +55,7 @@ export default function Home() {
             {
               icon: ScanLine,
               title: 'Analisis keluhan',
-              body: 'Ceritakan gejalamu. Tambahkan foto jika perlu, lalu lihat langkah berikutnya.',
+              body: 'Tinjau gejala dan foto untuk mengetahui langkah berikutnya.',
               to: '/analisis',
             },
             {

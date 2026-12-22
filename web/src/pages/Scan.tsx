@@ -54,6 +54,42 @@ const labels: Record<string, string> = {
   research: 'Hasil eksperimen',
 };
 
+function validateResult(data: Assessment | null) {
+  const strings = (items: unknown) =>
+    Array.isArray(items) && items.every((x) => typeof x === 'string');
+  const a = data?.assessment;
+  if (
+    !data ||
+    !a ||
+    !Object.hasOwn(labels, a.status) ||
+    typeof a.title !== 'string' ||
+    !a.title.trim() ||
+    typeof a.summary !== 'string' ||
+    !strings(a.next_steps) ||
+    !strings(data.context?.symptoms) ||
+    !strings(data.warnings) ||
+    typeof data.privacy !== 'string' ||
+    !Array.isArray(data.education) ||
+    !data.education.every((x) => typeof x?.title === 'string' && typeof x.body === 'string') ||
+    !Array.isArray(data.references) ||
+    !data.references.every(
+      (x) =>
+        typeof x?.title === 'string' && typeof x.url === 'string' && x.url.startsWith('https://'),
+    ) ||
+    !Array.isArray(data.candidates) ||
+    !data.candidates.every(
+      (x) => typeof x?.code === 'string' && typeof x.name === 'string' && Number.isFinite(x.score),
+    ) ||
+    (data.quality !== null &&
+      (!Number.isFinite(data.quality?.width) ||
+        !Number.isFinite(data.quality?.height) ||
+        !strings(data.quality?.issues)))
+  ) {
+    throw new Error('Hasil analisis tidak lengkap. Foto dan pilihanmu masih tersedia. Coba lagi.');
+  }
+  return data;
+}
+
 export default function Scan() {
   const { draft, setDraft, result, setResult, setJournalDraft } = useSession();
   const [preview, setPreview] = useState('');
@@ -97,18 +133,19 @@ export default function Scan() {
       file.size > 10 * 1024 * 1024 ||
       !file.size
     ) {
+      change({ file: null, consent: false });
       setFileError('Kamu bisa mengunggah JPG, PNG, atau WebP hingga 10 MB. Pilih foto lain.');
       return;
     }
     setFileError('');
-    change({ file });
+    change({ file, consent: false });
   }
   function toggle(id: string) {
-    change({
-      symptoms: draft.symptoms.includes(id)
-        ? draft.symptoms.filter((s) => s !== id)
-        : [...draft.symptoms, id],
-    });
+    const symptoms = draft.symptoms.includes(id)
+      ? draft.symptoms.filter((s) => s !== id)
+      : [...draft.symptoms, id];
+    const skipsPhoto = symptoms.some((s) => important.some((item) => item.id === s));
+    change({ consent: skipsPhoto === (urgent || review) && draft.consent, symptoms });
   }
   async function analyze(e: React.SubmitEvent) {
     e.preventDefault();
@@ -157,7 +194,7 @@ export default function Scan() {
       const data = await response.json().catch(() => {
         throw new Error('Respons analisis tidak dapat dibaca. Coba lagi sebentar.');
       });
-      if (!abort.signal.aborted) setResult(data as Assessment);
+      if (!abort.signal.aborted) setResult(validateResult(data));
     } catch (cause) {
       if (abort.signal.aborted && abort.signal.reason !== 'timeout') return;
       setError(
@@ -171,7 +208,7 @@ export default function Scan() {
       );
     } finally {
       clearTimeout(timeout);
-      setBusy(false);
+      if (controller.current === abort) setBusy(false);
     }
   }
   function journal() {
@@ -186,12 +223,33 @@ export default function Scan() {
     <div className="container page scan-page">
       <div className="page-intro">
         <h1>Mulai dari ceritamu.</h1>
-        <p>Ceritakan gejalanya dulu. Tambahkan foto jika diperlukan untuk melanjutkan.</p>
+        <p>
+          {urgent || review
+            ? 'Baca arahan di bagian keluhan. Foto tidak akan dikirim.'
+            : 'Pilih keluhanmu dan siapkan satu foto kulit. Kamu bisa meninjau semuanya sebelum mengirim.'}
+        </p>
       </div>
       <div className="scan-layout">
         <form noValidate onSubmit={analyze} className="scan-form" aria-busy={busy}>
+          <nav className="scan-index" aria-label="Bagian analisis">
+            {['Keluhan', ...(!urgent && !review ? ['Foto'] : []), 'Persetujuan'].map((name, i) => (
+              <button
+                key={name}
+                type="button"
+                onClick={() => document.getElementById(name)?.focus()}
+              >
+                <span>0{i + 1}</span>
+                {name}
+                {((name === 'Foto' && draft.file) ||
+                  (name === 'Persetujuan' && draft.consent) ||
+                  (name === 'Keluhan' && draft.symptoms.length > 0)) && (
+                  <Check size={14} aria-label="Terisi" />
+                )}
+              </button>
+            ))}
+          </nav>
           <fieldset disabled={busy} className="bare-fieldset">
-            <section className="form-section">
+            <section id="Keluhan" tabIndex={-1} className="form-section">
               <div className="form-section-heading">
                 <span className="step-number">01</span>
                 <div>
@@ -284,7 +342,7 @@ export default function Scan() {
                 </Notice>
               )}
             </section>
-            <section className="form-section" hidden={urgent || review}>
+            <section id="Foto" tabIndex={-1} className="form-section" hidden={urgent || review}>
               <div className="form-section-heading">
                 <span className="step-number">02</span>
                 <div>
@@ -317,7 +375,8 @@ export default function Scan() {
                         type="button"
                         className="icon-button"
                         onClick={() => {
-                          change({ file: null });
+                          setFileError('');
+                          change({ file: null, consent: false });
                           if (input.current) input.current.value = '';
                         }}
                         aria-label="Hapus foto"
@@ -350,7 +409,10 @@ export default function Scan() {
                   accept="image/jpeg,image/png,image/webp"
                   aria-invalid={!!fileError}
                   aria-describedby="photo-help photo-error"
-                  onChange={(e) => selectFile(e.target.files?.[0])}
+                  onChange={(e) => {
+                    selectFile(e.target.files?.[0]);
+                    e.target.value = '';
+                  }}
                 />
                 {!preview && (
                   <span className="upload-format">JPG, PNG, WebP · Maks. 10 MB · Maks. 20 MP</span>
@@ -391,7 +453,7 @@ export default function Scan() {
                 </p>
               </fieldset>
             </section>
-            <section className="form-section consent-section">
+            <section id="Persetujuan" tabIndex={-1} className="form-section consent-section">
               <div className="form-section-heading">
                 <span className="step-number">{urgent || review ? '02' : '03'}</span>
                 <div>
@@ -469,11 +531,7 @@ export default function Scan() {
         <aside className="scan-aside">
           <div className="aside-panel">
             <span className="eyebrow">SEBELUM MEMULAI</span>
-            <h3>
-              Hasil yang jujur
-              <br />
-              lebih berarti.
-            </h3>
+            <h3>Apa yang bisa kamu pelajari?</h3>
             <p>
               DermaScan membantumu menyiapkan langkah berikutnya, bukan memastikan penyakit lewat
               satu foto.

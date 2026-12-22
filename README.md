@@ -4,7 +4,38 @@
 
 DermaScan helps Indonesian-speaking adults understand and track skin concerns. Users can describe symptoms, add an optional photo, read dermatology guides with links to their sources, and keep a journal of changes to discuss at a medical appointment.
 
-![DermaScan home page with a button to start an assessment and an interactive atlas of the skin layers](docs/images/beranda.png)
+## Try the one-click demo
+
+Start the frontend with Node.js and npm from the repository root.
+
+```sh
+cd web
+npm ci
+npm run dev
+```
+
+Open [Home](http://127.0.0.1:5173/) and select **Coba simulasi**. One click opens **Hasil simulasi**, a fictional case of dry, itchy skin with suggested next steps. The example runs entirely in the browser without an account, personal photo, API server, model or production credentials. It leaves your journal and assessment draft untouched.
+
+For the regular flow, start the [full app](#quick-start-with-docker) and choose **Mulai kenali kulit** on Home.
+
+## Why an interactive atlas?
+
+Visitors previously had to work through the assessment before they could see what a result offered. That made a personal photo a steep price for simply exploring the product. The demo now shows the limits of the guidance up front.
+
+A handbook layout made articles easy to browse but gave the assessment less prominence. A question-by-question wizard added steps when reviewing symptoms. The atlas keeps the skin illustration beside the main action and lets readers explore each layer with a segmented control. The assessment uses the same idea for keyboard navigation between sections, so users can revisit symptoms and check what they are about to send.
+
+Priority symptoms show guidance locally and skip the photo. A rejected replacement clears the previous image. Changing the photo or submission scope resets consent, and an incomplete response lets users retry without retyping their answers.
+
+### Home and assessment before and after
+
+These Chromium captures document the atlas redesign before the demo link was added. Both viewport widths use a height of 900 px and reduced motion.
+
+| Screen | Before | After |
+| --- | --- | --- |
+| Home 1440 px | ![Home 1440 before](docs/images/audit/before1440.png) | ![Home 1440 after](docs/images/audit/after1440.png) |
+| Home 390 px | ![Home 390 before](docs/images/audit/before390.png) | ![Home 390 after](docs/images/audit/after390.png) |
+| Assessment 1440 px | ![Assessment 1440 before](docs/images/audit/before1440analisis.png) | ![Assessment 1440 after](docs/images/audit/after1440analisis.png) |
+| Assessment 390 px | ![Assessment 390 before](docs/images/audit/before390analisis.png) | ![Assessment 390 after](docs/images/audit/after390analisis.png) |
 
 ## Features and privacy
 
@@ -53,6 +84,8 @@ npm run dev
 Open the [development app](http://127.0.0.1:5173). Vite forwards API requests to port 8000. See the [example environment file](.env.example) for optional settings.
 
 ### Testing
+
+Playwright runs in desktop Chromium and Chromium with an iPhone 13 viewport. The demo test checks the fictional result, absence of API calls, horizontal fit and return to an empty upload field. Regular assessment tests use synthetic uploads and mocked API responses to cover consent, loading, errors, retry and journal handoff. Other checks cover keyboard navigation, automated accessibility scans, search and storage controls. These tests do not establish clinical accuracy, physical device compatibility or screen reader usability.
 
 With the Python environment active, run the backend tests from the repository root.
 

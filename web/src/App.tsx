@@ -3,6 +3,7 @@ import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { ArrowUpRight, Menu, X } from 'lucide-react';
 import { Brand } from './components/ui';
 import { SessionProvider } from './session';
+import Demo from './pages/Demo';
 import Home from './pages/Home';
 import Scan from './pages/Scan';
 import Learn, { Article } from './pages/Learn';
@@ -34,7 +35,7 @@ function Shell() {
     setMenu(false);
     window.scrollTo({ top: 0, behavior: 'instant' });
     const page = links.find((l) => location.pathname.startsWith(l.to));
-    document.title = `${page?.label || 'Ruang untuk memahami kulitmu'} — DermaScan`;
+    document.title = `${location.pathname === '/demo' ? 'Simulasi' : page?.label || 'Ruang untuk memahami kulitmu'} — DermaScan`;
     document.getElementById('main')?.focus({ preventScroll: true });
   }, [location.pathname]);
   return (
@@ -89,6 +90,7 @@ function Shell() {
       <main id="main" tabIndex={-1}>
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/demo" element={<Demo />} />
           <Route path="/analisis" element={<Scan />} />
           <Route path="/panduan" element={<Learn />} />
           <Route path="/panduan/:id" element={<Article />} />
