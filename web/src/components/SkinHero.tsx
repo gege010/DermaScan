@@ -5,7 +5,7 @@ import { useSession } from '../session';
 import { drawSkin } from '../skin/renderer';
 import type { Feature } from '../skin/renderer';
 import { TONES } from '../skin/tones';
-import { Ring } from './ui';
+import { Ring } from './Ink';
 
 type Point = { x: number; y: number };
 const SPOTS = [
@@ -184,7 +184,7 @@ export default function SkinHero({ children }: { children: ReactNode }) {
         <fieldset className="tones">
           <legend>Warna kulit</legend>
           {TONES.map((t) => (
-            <label key={t.name} title={t.name} style={{ background: t.hex }}>
+            <label key={t.name} title={t.name} style={{ color: t.hex }}>
               <input
                 type="radio"
                 name="tone"
@@ -192,6 +192,7 @@ export default function SkinHero({ children }: { children: ReactNode }) {
                 checked={tone.name === t.name}
                 onChange={() => setTone(t)}
               />
+              {tone.name === t.name && <Ring size={42} />}
             </label>
           ))}
         </fieldset>

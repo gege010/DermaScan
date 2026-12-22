@@ -15,6 +15,8 @@ export const FEATURES = {
   freckles: 8,
   pit: 9,
   blister: 10,
+  wound: 11,
+  nail: 12,
 } as const;
 export type FeatureType = keyof typeof FEATURES;
 export type Scene = {
@@ -23,8 +25,8 @@ export type Scene = {
   features: Feature[];
   lens?: { x: number; y: number; r: number; zoom: number };
   seed?: number;
-  /** Smooth, evenly lit skin where text sits: 'left', or 'ends' for top and bottom. */
-  calm?: 'left' | 'ends';
+  /** Smooth, evenly lit skin where text sits. 'ends' means top and bottom. */
+  calm?: 'left' | 'ends' | 'all';
 };
 const MAX = 14;
 
@@ -41,6 +43,7 @@ vec3 cells(vec2 p){vec2 n=floor(p),f=fract(p);float a=9.,b=9.;float id=0.;
   for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(i,j);vec2 o=hash2(n+g)*.86+.07;
     float d=length(g+o-f);if(d<a){b=a;a=d;id=hash(n+g+3.7);}else if(d<b)b=d;}
   return vec3(a,b-a,id);}
+float nail(vec4 f,vec2 p){vec2 d=abs((p-f.xy)/f.z)/vec2(.70,.95);return pow(d.x*d.x*d.x+d.y*d.y*d.y,1./3.);}
 vec2 warp(vec2 p){vec2 q=vec2(noise(p*.16),noise(p*.16+19.))-.5;p+=q*2.6;return vec2(p.x*.92+p.y*.16,p.y*1.14);}
 float inside(vec4 f,vec2 p,float wob){vec2 d=(p-f.xy)/f.z;float a=length(d)+(fbm(d*1.6+f.x*3.)-.47)*wob;return a;}
 float height(vec2 p){
@@ -53,6 +56,8 @@ float height(vec2 p){
     if(f.w==3.){float m=smoothstep(1.1,.6,inside(f,p,.8));vec3 c=cells(q*.62+2.);h+=m*(1.15*smoothstep(0.,.16,c.y)-1.1+.5*c.z);}
     if(f.w==7.){float d=inside(f,p,.22);h+=.8*exp(-pow((d-.82)*6.,2.));}
     if(f.w==6.){h+=.45*smoothstep(1.1,.6,inside(f,p,.7))*fbm(p*1.3);}
+    if(f.w==11.){float d=inside(f,p,.55);h+=1.1*exp(-pow((d-1.)*5.,2.));h=mix(h,.2+1.5*fbm(p*2.6),smoothstep(1.,.7,d));}
+    if(f.w==12.){float k=nail(f,p);vec2 d=(p-f.xy)/f.z;h+=.9*smoothstep(1.35,1.05,k);h=mix(h,2.6-2.2*d.x*d.x+.05*sin(d.x*46.),smoothstep(1.02,.98,k));}
     if(f.w==9.){float d=inside(f,p,.3);h-=1.5*smoothstep(1.,.3,d);}
   }
   return h;}
@@ -67,16 +72,18 @@ void main(){
   vec2 uv=px/uRes;float calm=0.;
   if(uCalm==1.)calm=1.-smoothstep(.34,.60,uv.x);
   if(uCalm==2.)calm=max(1.-smoothstep(.36,.47,uv.y),smoothstep(.76,.82,uv.y));
+  if(uCalm==3.)calm=1.;
   calm*=1.-in_;
-  vec3 n=normalize(vec3((h-hx)/e,(h-hy)/e,mix(6.2,17.,calm)));
+  float soft=uCalm==3.?1.5:calm;
+  vec3 n=normalize(vec3((h-hx)/e,(h-hy)/e,mix(6.2,17.,soft)));
   float lum=dot(uTone,vec3(.3,.59,.11));
   float mel=1.-lum;
   vec3 dark=uTone*vec3(.50,.40,.37);
-  vec3 blood=mix(vec3(.80,.24,.24),vec3(.36,.10,.15),mel);
+  vec3 blood=mix(vec3(.80,.24,.24),vec3(.47,.06,.19),mel);
   vec3 c=uTone;
   c=mix(c,dark,.30*(fbm(p*.34)-.42));
   c=mix(c,uTone*vec3(1.10,1.0,.96),.35*fbm(p*.2+9.));
-  c=mix(c,dark,mix(.24,.09,calm)*(1.-smoothstep(0.,.9,h)));
+  c=mix(c,dark,mix(.24,.09,soft)*(1.-smoothstep(0.,.9,h)));
   vec3 cell=cells(warp(p));
   float pore=step(.86,cell.z)*smoothstep(.15,.04,cell.x);
   c=mix(c,dark*.72,pore*.6*(1.-calm));
@@ -89,7 +96,7 @@ void main(){
       vec3 body=mix(mix(c,br,.72),br*.62,in_>.5?net*.85:.25*net+.35*fbm(p*2.));
       body=mix(body,br*.5,.6*smoothstep(.62,.05,d));
       c=mix(c,body,m);}
-    if(f.w==2.){float d=inside(f,p,.25);c=mix(c,mix(uTone,blood,.58),smoothstep(1.75,.4,d)*.62);
+    if(f.w==2.){float d=inside(f,p,.25);c=mix(c,mix(uTone,blood,mix(.58,.95,mel)),smoothstep(1.75,.4,d)*.62);
       c=mix(c,mix(vec3(.97,.90,.72),uTone,mel*.5),smoothstep(.34,.12,d)*.75);}
     if(f.w==10.){float d=inside(f,p,.2);c=mix(c,mix(uTone,blood,.45),smoothstep(1.7,.9,d)*.55);
       c=mix(c,mix(uTone,vec3(.98,.88,.74),.45),smoothstep(1.,.7,d)*.6);}
@@ -98,10 +105,15 @@ void main(){
       c=mix(c,mix(dark,blood,.35),m*smoothstep(.10,.0,k.y)*.6);}
     if(f.w==4.){float m=smoothstep(1.15,.45,inside(f,p,.95));c=mix(c,dark*vec3(.98,.88,.88),m*.72);}
     if(f.w==5.){float m=smoothstep(1.02,.90,inside(f,p,.85));c=mix(c,mix(uTone,vec3(.98,.90,.85),.84),m);}
-    if(f.w==6.){float d=inside(f,p,.9);c=mix(c,mix(uTone,blood,.60),smoothstep(1.2,.3,d)*(.45+.55*fbm(p*1.1)));}
-    if(f.w==7.){float d=inside(f,p,.22);c=mix(c,mix(uTone,blood,.66),exp(-pow((d-.82)*4.6,2.))*.85+.16*smoothstep(.9,.5,d));}
+    if(f.w==6.){float d=inside(f,p,.9);c=mix(c,mix(uTone,blood,mix(.60,.95,mel)),smoothstep(1.2,.3,d)*(.45+.55*fbm(p*1.1)));}
+    if(f.w==7.){float d=inside(f,p,.22);c=mix(c,mix(uTone,blood,mix(.66,.95,mel)),exp(-pow((d-.82)*4.6,2.))*.85+.16*smoothstep(.9,.5,d));}
     if(f.w==8.){float m=smoothstep(1.1,.7,length((p-f.xy)/f.z));vec3 k=cells(p*.52+11.);
       c=mix(c,mix(uTone,dark,.92),m*step(.42,k.z)*smoothstep(.10+.24*k.z,.05,k.x+.10*fbm(p*2.)));}
+    if(f.w==11.){float d=inside(f,p,.55);c=mix(c,mix(uTone,blood,.55),smoothstep(1.9,.9,d)*.6);
+      vec3 crust=mix(vec3(.50,.17,.12),vec3(.74,.47,.24),smoothstep(.42,.62,fbm(p*1.9)));c=mix(c,crust*mix(1.,.62,mel),smoothstep(1.,.8,d)*.92);}
+    if(f.w==12.){float k=nail(f,p);vec2 d=(p-f.xy)/f.z;vec3 plate=mix(uTone,vec3(.97,.79,.75),.72);
+      plate=mix(plate,vec3(.98,.93,.89),smoothstep(-.66,-.70,d.y)*.85);plate=mix(plate,vec3(.99,.91,.88),smoothstep(.52,.44,length((d-vec2(0.,1.05))*vec2(1.,1.1)))*.7);
+      c=mix(c,dark,smoothstep(1.16,1.0,k)*.55);c=mix(c,plate,smoothstep(1.015,.985,k));}
     if(f.w==9.){float d=inside(f,p,.3);c=mix(c,dark,smoothstep(1.,.4,d)*.5);}
   }
   float diff=dot(n,normalize(vec3(-.55,-.62,.9)));
@@ -166,7 +178,7 @@ export function drawSkin(target: HTMLCanvasElement, tone: string, scene: Scene):
   gl.uniform3f(at('uTone'), rgb[0], rgb[1], rgb[2]);
   gl.uniform1f(at('uScale'), scene.scale * ratio);
   gl.uniform1f(at('uSeed'), scene.seed ?? 0);
-  gl.uniform1f(at('uCalm'), scene.calm === 'left' ? 1 : scene.calm === 'ends' ? 2 : 0);
+  gl.uniform1f(at('uCalm'), scene.calm ? { left: 1, ends: 2, all: 3 }[scene.calm] : 0);
   gl.uniform4f(
     at('uLens'),
     (lens?.x ?? 0) * ratio,

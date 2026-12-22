@@ -1,4 +1,6 @@
 import { AREAS } from '../triage';
+import { Choice, RING } from './Ink';
+import SkinPatch from './SkinPatch';
 
 /** One half is drawn; paired regions are mirrored around x = 60. */
 const FRONT = [
@@ -26,6 +28,27 @@ const BACK = FRONT.filter((r) => r.id !== 'face').map((r) =>
       : r,
 );
 
+/** Where the marker goes round each region: centre x, centre y, width, height. */
+const RINGS: Record<string, number[]> = {
+  scalp: [60, 15, 46, 28],
+  face: [60, 37, 44, 34],
+  neck: [60, 56, 46, 22],
+  torso: [60, 106, 76, 104],
+  back: [60, 106, 76, 104],
+  arms: [23, 108, 34, 90],
+  hands: [13, 157, 24, 32],
+  legs: [45, 201, 40, 112],
+  feet: [44, 262, 28, 26],
+};
+function Region({ d, pair }: { d: string; pair?: boolean }) {
+  return (
+    <>
+      <path d={d} />
+      {pair && <path d={d} transform="matrix(-1 0 0 1 120 0)" />}
+    </>
+  );
+}
+
 export default function BodyMap({
   value,
   onChange,
@@ -37,36 +60,63 @@ export default function BodyMap({
 }) {
   return (
     <div className="body-map">
-      <svg viewBox="0 0 250 296" aria-hidden="true">
-        {[FRONT, BACK].map((side, i) => (
-          <g key={i} transform={`translate(${i * 130} 0)`}>
-            {side.map(({ id, d, pair }) => (
-              <g
-                key={id}
-                className={`region ${value === id ? 'on' : ''}`}
-                onClick={() => onChange(id)}
-              >
-                <path d={d} />
-                {pair && <path d={d} transform="matrix(-1 0 0 1 120 0)" />}
+      <div className="figure">
+        <SkinPatch kind="body" />
+        <svg viewBox="0 0 250 296" aria-hidden="true">
+          <mask id="figure-mask">
+            <rect width="250" height="296" fill="#fff" />
+            {[FRONT, BACK].map((side, i) => (
+              <g key={i} transform={`translate(${i * 130} 0)`} fill="#000">
+                {side.map((r) => (
+                  <Region key={r.id} {...r} />
+                ))}
               </g>
             ))}
-            <text x="60" y="290" textAnchor="middle">
-              {i ? 'Belakang' : 'Depan'}
-            </text>
-          </g>
-        ))}
-      </svg>
-      <div className="area-list" role="radiogroup" aria-label="Bagian tubuh" aria-invalid={invalid}>
+          </mask>
+          <rect x="-1" y="-1" width="252" height="298" className="paper" mask="url(#figure-mask)" />
+          {[FRONT, BACK].map((side, i) => (
+            <g key={i} transform={`translate(${i * 130} 0)`}>
+              {side.map((r) => (
+                <g key={r.id} className="region" onClick={() => onChange(r.id)}>
+                  <Region {...r} />
+                </g>
+              ))}
+              {side
+                .filter((r) => r.id === value)
+                .flatMap((r) => (r.pair ? [false, true] : [false]).map((flip) => ({ r, flip })))
+                .map(({ r, flip }) => {
+                  const [cx, cy, w, h] = RINGS[r.id];
+                  const x = flip ? 120 - cx : cx;
+                  return (
+                    <g
+                      key={`${r.id}${flip}`}
+                      className="region-ring"
+                      transform={`translate(${x - w / 2} ${cy - h / 2}) scale(${w / 100} ${h / 100})`}
+                    >
+                      <path d={RING} vectorEffect="non-scaling-stroke" />
+                      <path d={RING} vectorEffect="non-scaling-stroke" />
+                    </g>
+                  );
+                })}
+              <text x="60" y="290" textAnchor="middle">
+                {i ? 'Belakang' : 'Depan'}
+              </text>
+            </g>
+          ))}
+        </svg>
+      </div>
+      <div className="area-list" role="radiogroup" aria-label="Bagian tubuh">
         {AREAS.map((a) => (
-          <label className="option" key={a.id}>
-            <input
-              type="radio"
-              name="area"
-              checked={value === a.id}
-              onChange={() => onChange(a.id)}
-            />
+          <Choice
+            key={a.id}
+            type="radio"
+            name="area"
+            checked={value === a.id}
+            invalid={invalid}
+            onChange={() => onChange(a.id)}
+          >
             {a.label}
-          </label>
+          </Choice>
         ))}
       </div>
     </div>

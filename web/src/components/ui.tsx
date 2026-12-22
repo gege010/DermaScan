@@ -2,19 +2,9 @@ import { useEffect, useId, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { Ring } from './Ink';
+import SkinPatch from './SkinPatch';
 
-/** A ring drawn with a surgical skin marker. The overlap at the top is deliberate. */
-export function Ring({ size }: { size: number }) {
-  return (
-    <svg className="ring" viewBox="0 0 100 100" aria-hidden="true">
-      <path
-        pathLength="1"
-        strokeWidth={350 / size}
-        d="M58 7C30 1 6 20 6 50c0 27 20 45 46 44 26-1 43-20 42-46C93 22 74 5 43 10"
-      />
-    </svg>
-  );
-}
 export function Brand() {
   return (
     <Link className="brand" to="/" aria-label="DermaScan, ke beranda">
@@ -88,16 +78,23 @@ export function LevelSlider({
       <output htmlFor={id}>
         <strong>{value}</strong> {levelWord(value)}
       </output>
-      <input
-        id={id}
-        type="range"
-        min={0}
-        max={10}
-        value={value}
-        aria-valuetext={`${value} dari 10, ${levelWord(value).toLowerCase()}`}
-        style={{ '--fill': `${value * 10}%` } as React.CSSProperties}
-        onChange={(e) => onChange(Number(e.target.value))}
-      />
+      <div className="level-strip">
+        <SkinPatch kind="heat" />
+        <input
+          id={id}
+          type="range"
+          min={0}
+          max={10}
+          value={value}
+          aria-valuetext={`${value} dari 10, ${levelWord(value).toLowerCase()}`}
+          onChange={(e) => onChange(Number(e.target.value))}
+        />
+        <svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+          {[...Array(11)].map((_, i) => (
+            <path key={i} vectorEffect="non-scaling-stroke" d={`M${i * 10} 0v${i % 5 ? 5 : 10}`} />
+          ))}
+        </svg>
+      </div>
     </div>
   );
 }

@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom';
+import { Loop } from '../components/Ink';
 import Layers from '../components/Layers';
 import LevelChart from '../components/LevelChart';
 import SkinHero from '../components/SkinHero';
-import SkinPatch from '../components/SkinPatch';
+import SkinSlab from '../components/SkinSlab';
+import { SymptomLinks } from '../components/Symptoms';
 import { guides } from '../guides';
-import { SYMPTOMS } from '../triage';
 
 const SAMPLE = [7, 7, 6, 6, 4, 5, 3, 2].map((level, i) => ({
   id: String(i),
@@ -34,16 +35,14 @@ export default function Home() {
       </SkinHero>
       <section className="container complaints" aria-labelledby="complaints-title">
         <h2 id="complaints-title">Apa yang sedang kamu alami?</h2>
-        <ul>
-          {SYMPTOMS.map((s) => (
-            <li key={s.id}>
-              <Link to={`/periksa?gejala=${s.id}`}>{s.label}</Link>
-            </li>
-          ))}
-        </ul>
+        <SymptomLinks />
         <p className="emergency-line">
-          Sulit bernapas, atau kulit melepuh disertai demam? <a href="tel:119">Telepon 119</a> atau
-          langsung ke IGD.
+          Sulit bernapas, atau kulit melepuh disertai demam?{' '}
+          <a href="tel:119">
+            Telepon 119
+            <Loop />
+          </a>{' '}
+          atau langsung ke IGD.
         </p>
       </section>
       <Layers />
@@ -64,24 +63,30 @@ export default function Home() {
         </div>
       </section>
       <section className="container" aria-labelledby="guides-title">
-        <div className="row-head">
-          <h2 id="guides-title">Panduan yang bisa kamu cek sumbernya</h2>
-          <Link to="/panduan">Semua {guides.length} panduan</Link>
+        <div className="guide-feature">
+          <SkinSlab calm="left" features={[{ x: 0.76, y: 0.5, r: 62, type: 'mole' }]}>
+            <Link to="/panduan/changing-skin">
+              <h2 id="guides-title">Tahi lalat mana yang perlu diperiksa?</h2>
+              <span>Baca panduannya</span>
+            </Link>
+          </SkinSlab>
+          <div>
+            <p>Setiap panduan diringkas dari sumber medis publik, dan tautan aslinya selalu ada.</p>
+            <ul>
+              {['itchy-skin', 'dark-marks', 'ringworm', 'contact-dermatitis'].map((id) => {
+                const g = guides.find((x) => x.id === id)!;
+                return (
+                  <li key={id}>
+                    <Link to={`/panduan/${id}`}>{g.title}</Link>
+                  </li>
+                );
+              })}
+            </ul>
+            <Link className="button quiet" to="/panduan">
+              Semua {guides.length} panduan
+            </Link>
+          </div>
         </div>
-        <ul className="guide-grid">
-          {['itchy-skin', 'dark-marks', 'ringworm', 'changing-skin'].map((id) => {
-            const g = guides.find((x) => x.id === id)!;
-            return (
-              <li key={id}>
-                <Link to={`/panduan/${id}`}>
-                  <SkinPatch kind={g.skin} />
-                  <h3>{g.title}</h3>
-                  <p>{g.excerpt}</p>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
       </section>
     </>
   );

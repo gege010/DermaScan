@@ -19,6 +19,7 @@ Bukan alat diagnosis.
 | Pemeriksaan kualitas dan pengiriman foto | `web/src/photo.ts`, batasnya di `content/photo-rules.json` |
 | Halaman | `web/src/pages/` |
 | Kulit prosedural dan lensa | `web/src/skin/`, `components/SkinHero.tsx`, `components/SkinPatch.tsx` |
+| Bahasa komponen: tinta, lensa, kulit | `components/Ink.tsx`, `SkinSlab.tsx`, `Story.tsx`, `Symptoms.tsx` |
 | Token warna, huruf, tata letak | `web/src/styles.css` |
 | Isi panduan | `content/education.json` |
 | Angka kinerja model | `content/model-report.json`, dari `scripts/audit_split.py --write` |

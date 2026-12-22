@@ -17,15 +17,33 @@ All tokens are at the top of `web/src/styles.css`.
 | `--ink` / `--muted` | `#1b1238` / `#5a5370` | Text |
 | `--paper` | `#ffffff` | Page |
 | `--skin` | chosen tone | Skin surfaces |
-| `--skin-wash` | 16% of `--skin` on white | Quiet panels |
 | `--danger` | `#b0182b` | Emergency advice and deletion only |
 
 Headings use Familjen Grotesk. Everything else uses Atkinson Hyperlegible Next, which was drawn for readers with low vision. Both ship with the app.
 
+## Components
+
+Every component is built from the same three things: marker ink, the lens and skin.
+
+| Component | Form | Code |
+| --- | --- | --- |
+| Primary button | A swab of ink; hover lays down a second coat | `.button`, `--swab` |
+| Secondary button, active page | An underline stroke | `.button.quiet`, `--stroke` |
+| Checkbox, radio, step | The logo's spot, ringed when chosen | `Choice` in `Ink.tsx` |
+| Tab, filter, advice level | The chosen word is circled | `Loop` in `Ink.tsx` |
+| Complaint, guide, journal entry | Skin seen through the lens | `Lens`, `SkinPatch` |
+| Severity | A lens sliding over skin that reddens | `LevelSlider` |
+| Body map | A figure cut from skin, with the chosen part ringed | `BodyMap` |
+| Answers | One sentence that fills in, ready to read to a doctor | `Story` |
+| Skin layers | An ink plate, drawn from a fixed seed | `Layers` |
+| Photo picker, "when to see a doctor" | A block of evenly lit skin | `SkinSlab` |
+
+New components should reuse one of these forms before adding another.
+
 ## Rules
 
-- The lens hero is the one bold moment. Other pages stay white and quiet.
-- Circles are for skin seen through a lens. Controls are rounded rectangles.
+- The lens hero is the one bold moment. Other pages stay white, and skin appears only where it carries meaning.
+- Circles are for skin seen through a lens. Controls are ink strokes. There are no rounded cards, pills or tinted panels.
 - Skin art is an illustration, and the guides say so. Never present it as a clinical photo.
 - Red means "act now". Do not use it for decoration or ordinary validation.
 - No small labels above headings, all-caps text, gradients, card shadows or icons used as decoration.

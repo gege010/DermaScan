@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Loop } from './Ink';
 
 const LAYERS = [
   {
     name: 'Epidermis',
-    range: [70, 150],
     text: 'Pelindung terluar, tempat pigmen dibuat. Kulit kering, bercak warna, dan tahi lalat yang umum berawal di sini.',
     links: [
       ['Kulit kering', 'dry-skin'],
@@ -14,7 +14,6 @@ const LAYERS = [
   },
   {
     name: 'Dermis',
-    range: [150, 330],
     text: 'Berisi pembuluh darah, saraf, folikel rambut, dan kelenjar minyak. Jerawat terbentuk di folikelnya. Rasa gatal dan nyeri ditangkap saraf di sini dan di epidermis.',
     links: [
       ['Jerawat', 'acne'],
@@ -23,39 +22,98 @@ const LAYERS = [
   },
   {
     name: 'Subkutis',
-    range: [330, 420],
     text: 'Lapisan lemak yang menahan benturan dan menjaga suhu tubuh. Infeksi yang mencapai lapisan ini membuat kulit bengkak, panas, dan nyeri.',
     links: [['Tanda bahaya', 'serious-rash']],
   },
 ] as const;
 
-const wave = (y: number, a: number, n: number) => {
-  const step = 1200 / n;
-  let d = `M0 ${y}`;
-  for (let i = 0; i < n; i++)
-    d += `q${step / 4} ${i % 2 ? a : a * 1.5} ${step / 2} 0t${step / 2} 0`;
-  return d;
-};
+/** An anatomical plate in ink, drawn once from a fixed seed. */
+const W = 1100;
+const FOLLICLES = [150, 520, 905];
+const PLATE = (() => {
+  let seed = 7;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const n = (v: number) => v.toFixed(1);
+  const base = (x: number) => 126 + 15 * Math.sin(x / 17) + 5 * Math.sin(x / 41);
+  const floor = (x: number) => 318 + 9 * Math.sin(x / 90) + 5 * Math.sin(x / 37);
+  const curve = (f: (x: number) => number, step = 6) => {
+    let d = `M0 ${n(f(0))}`;
+    for (let x = step; x <= W; x += step) d += `L${x} ${n(f(x))}`;
+    return d;
+  };
+  const clear = (x: number, y: number, r = 24) =>
+    FOLLICLES.every((f) => Math.abs(x - f) > (y > 160 && y < 215 ? r + 26 : r));
+  let cells = '';
+  let nuclei = '';
+  for (let row = 0; row < 7; row++) {
+    const y = 58 + row * 13;
+    for (let x = (row % 2) * 9; x < W; x += 18) {
+      if (y > base(x) - 8 || !clear(x, y, 20)) continue;
+      const ry = 2.6 + row * 0.55;
+      const cx = x + random() * 3;
+      cells += `M${n(cx - 7.6)} ${y}a7.6 ${n(ry)} 0 1 0 15.2 0a7.6 ${n(ry)} 0 1 0-15.2 0`;
+      if (row > 1) nuclei += `M${n(cx)} ${n(y + random())}h.1`;
+    }
+  }
+  let fibres = '';
+  for (let i = 0; i < 620; i++) {
+    const x = random() * W;
+    const y = 150 + random() * 160;
+    if (y < base(x) + 14 || y > floor(x) - 8 || !clear(x, y, 34)) continue;
+    const l = 14 + random() * 26;
+    const a = (random() - 0.5) * 12;
+    fibres += `M${n(x)} ${n(y)}q${n(l / 4)} ${n(a - 5)} ${n(l / 2)} ${n(a / 2)}t${n(l / 2)} ${n(a / 2)}`;
+  }
+  let vessels = `${curve((x) => 288 + 9 * Math.sin(x / 70), 10)}`;
+  for (let k = 0; k < 11; k++) {
+    // Capillary loops rise into the papillae, where the boundary is highest.
+    const x = 17 * (1.5 * Math.PI + 2 * Math.PI * k);
+    if (x > W || !clear(x, 150, 40)) continue;
+    const top = base(x) + 12;
+    vessels += `M${n(x - 9)} 286C${n(x - 16)} 230 ${n(x + 4)} 200 ${n(x - 5)} ${n(top + 8)}q-1-9 5-9t6 10C${n(x + 14)} 205 ${n(x + 2)} 235 ${n(x + 12)} 290`;
+  }
+  let fat = '';
+  for (let row = 0; row < 4; row++)
+    for (let i = 0; i < 30; i++) {
+      const x = i * 40 + (row % 2) * 20 + random() * 6;
+      const y = 346 + row * 33;
+      const r = 17 + random() * 4;
+      fat += `M${n(x - r)} ${y}c0-${n(r * 1.2)} ${n(r * 2)}-${n(r * 1.25)} ${n(r * 2)} 0s-${n(r * 2.05)} ${n(r * 1.1)}-${n(r * 2)} 0`;
+    }
+  const horn = [0, 5, 10].map((o) => curve((x) => 40 + o + 2.4 * Math.sin(x / 26 + o))).join('');
+  const area = (top: string, bottom: (x: number) => number) => {
+    let d = top;
+    for (let x = W; x >= 0; x -= 6) d += `L${x} ${n(bottom(x))}`;
+    return `${d}Z`;
+  };
+  return {
+    cells,
+    nuclei,
+    fibres,
+    vessels,
+    fat,
+    horn,
+    base: curve(base),
+    floor: curve(floor),
+    areas: [
+      area(
+        curve((x) => 40 + 2.4 * Math.sin(x / 26)),
+        base,
+      ),
+      area(curve(base), floor),
+      area(curve(floor), () => 460),
+    ],
+  };
+})();
 
 export default function Layers() {
   const [active, setActive] = useState(1);
   const layer = LAYERS[active];
+  const on = (i: number) => (i === active ? 'on' : '');
   return (
     <section className="layers" aria-labelledby="layers-title">
       <div className="layers-text">
         <h2 id="layers-title">Keluhan di permukaan bisa berawal lebih dalam</h2>
-        <div className="layer-tabs" role="group" aria-label="Lapisan kulit">
-          {LAYERS.map((l, i) => (
-            <button
-              key={l.name}
-              type="button"
-              aria-pressed={i === active}
-              onClick={() => setActive(i)}
-            >
-              {l.name}
-            </button>
-          ))}
-        </div>
         <div aria-live="polite">
           <p>{layer.text}</p>
           <p className="layer-links">
@@ -67,64 +125,62 @@ export default function Layers() {
           </p>
         </div>
       </div>
-      <svg
-        className="cross-section"
-        viewBox="0 0 1200 420"
-        preserveAspectRatio="xMidYMid slice"
-        role="img"
-        aria-label={`Ilustrasi penampang kulit. Lapisan yang disorot: ${layer.name}.`}
-      >
-        <rect y="312" width="1200" height="108" className="fat" />
-        {[...Array(34)].map((_, i) => (
-          <circle
-            key={i}
-            cx={i * 37 - 10 + (i % 3) * 5}
-            cy={i % 2 ? 362 : 398}
-            r={20 + (i % 4) * 2}
-            className="fat-cell"
-          />
-        ))}
-        <path d={`${wave(330, 9, 9)}V120H0Z`} className="dermis" />
-        <path
-          d="M0 300C200 270 260 320 420 292S700 306 860 284s220 22 340 0"
-          className="vessel big"
-        />
-        {[90, 300, 480, 700, 900, 1110].map((x, i) => (
-          <path
-            key={x}
-            d={`M${x} 298C${x - 14} 250 ${x + 22} 226 ${x + 4} ${190 - (i % 2) * 8}q-4-22 12-24t14 26q-6 30 10 100`}
-            className="vessel"
-          />
-        ))}
-        <path d={`${wave(138, 12, 24)}V72H0Z`} className="epidermis" />
-        <path
-          d="M0 72q50-7 100 0t100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0V84H0Z"
-          className="horn"
-        />
-        {[210, 620, 1010].map((x, i) => (
-          <g key={x} className="follicle">
-            <path
-              d={`M${x - 11} 72c4 80-2 120-13 170q-8 34 13 38t21-24C${x + 12} 200 ${x + 9} 150 ${x + 11} 72Z`}
-            />
-            <path
-              d={`M${x - 2} 262C${x + 4} 180 ${x} 110 ${x + (i % 2 ? 46 : -40)} 0`}
-              className="hair"
-            />
-            <path
-              d={`M${x + 10} 170c26-14 44 2 40 22s-34 22-42 4Z`}
-              className={i === 1 ? 'gland swollen' : 'gland'}
-            />
+      <div className="plate">
+        <div className="plate-labels" role="group" aria-label="Lapisan kulit">
+          {LAYERS.map((l, i) => (
+            <button
+              key={l.name}
+              type="button"
+              aria-pressed={i === active}
+              onClick={() => setActive(i)}
+            >
+              <span>
+                {l.name}
+                {i === active && <Loop />}
+              </span>
+            </button>
+          ))}
+        </div>
+        <svg
+          viewBox={`0 0 ${W} 460`}
+          preserveAspectRatio="xMinYMid slice"
+          role="img"
+          aria-label={`Ilustrasi penampang kulit. Lapisan yang disorot: ${layer.name}.`}
+        >
+          {PLATE.areas.map((d, i) => (
+            <path key={i} d={d} className={`tint ${on(i)}`} onClick={() => setActive(i)} />
+          ))}
+          <g className={`ink ${on(2)}`}>
+            <path d={PLATE.fat} />
+            <path d={PLATE.floor} className="edge" />
           </g>
-        ))}
-        <ellipse cx="620" cy="72" rx="34" ry="17" className="bump" />
-        <path d="M404 134c4-26 26-36 52-34s44 12 46 36c-22 14-74 14-98-2Z" className="pigment" />
-        <g className="layer-frame" style={{ transform: `translateY(${layer.range[0]}px)` }}>
-          <path d="M0 1h1200" />
-          <path d={`M0 ${layer.range[1] - layer.range[0] - 1}h1200`} />
-        </g>
-        <rect width="1200" height={Math.max(0, layer.range[0] - 0)} className="dim" />
-        <rect y={layer.range[1]} width="1200" height={420 - layer.range[1]} className="dim" />
-      </svg>
+          <g className={`ink ${on(1)}`}>
+            <path d={PLATE.fibres} className="fine" />
+            <path d={PLATE.vessels} className="vessel" />
+          </g>
+          <g className={`ink ${on(0)}`}>
+            <path d={PLATE.cells} className="fine" />
+            <path d={PLATE.nuclei} className="nuclei" />
+            <path d={PLATE.horn} />
+            <path d={PLATE.base} className="edge" />
+          </g>
+          {FOLLICLES.map((x, i) => (
+            <g key={x} className={`ink follicle ${on(1)}`}>
+              <path
+                d={`M${x + 11} 168c22-16 42-4 38 18s-34 24-40 8c-4-8-2-18 2-26Zm8 8c8-6 20-2 20 8m-18 4c8 6 14 4 18-2`}
+              />
+              <path
+                d={`M${x - 11} 42c4 78 0 122-9 178-6 34 6 48 20 48s26-14 20-48c-9-56-13-100-9-178`}
+              />
+              <path d={`M${x - 8} 262c2-16 16-16 18 0`} />
+              <path
+                className="hair"
+                d={`M${x + 1} 248C${x + 5} 170 ${x + 1} 100 ${x + (i % 2 ? 26 : -22)} 0`}
+              />
+            </g>
+          ))}
+        </svg>
+      </div>
     </section>
   );
 }

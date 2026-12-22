@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { guideFor, guidesForSymptoms } from '../guides';
 import type { PhotoResult } from '../photo';
-import { areaLabel, describe, durationLabel } from '../triage';
 import type { Answers, Guidance } from '../triage';
-import SkinPatch from './SkinPatch';
+import { Choice, Loop, Mark } from './Ink';
+import { Lens } from './SkinPatch';
+import Story from './Story';
 
 export type PhotoState =
   | { state: 'none' }
@@ -20,14 +21,25 @@ const LEVELS = {
   urgent: 'IGD',
 } as const;
 
-function List({ title, items }: { title: string; items: string[] }) {
+function List({
+  title,
+  items,
+  kind,
+}: {
+  title: string;
+  items: string[];
+  kind: 'do' | 'avoid' | 'watch';
+}) {
   if (!items.length) return null;
   return (
-    <section>
+    <section className={kind}>
       <h2>{title}</h2>
       <ul>
         {[...new Set(items)].map((item) => (
-          <li key={item}>{item}</li>
+          <li key={item}>
+            <Mark kind={kind} />
+            {item}
+          </li>
         ))}
       </ul>
     </section>
@@ -76,10 +88,9 @@ function Photo({
             {result?.attention && overlay && <Attention grid={result.attention} />}
           </div>
           {result?.attention && (
-            <label className="check">
-              <input type="checkbox" checked={overlay} onChange={() => setOverlay(!overlay)} />
+            <Choice checked={overlay} onChange={() => setOverlay(!overlay)}>
               Tampilkan area yang dilihat model
-            </label>
+            </Choice>
           )}
         </figure>
       )}
@@ -172,7 +183,10 @@ export default function Result({
         <ol className="scale" aria-label={`Tingkat saran: ${LEVELS[guidance.level]}`}>
           {levels.map(([id, name], i) => (
             <li key={id} className={i === at ? 'on' : ''} aria-current={i === at || undefined}>
-              {name}
+              <span>
+                {name}
+                {i === at && <Loop />}
+              </span>
             </li>
           ))}
         </ol>
@@ -188,9 +202,10 @@ export default function Result({
       </header>
       <div className="result-body">
         <div className="advice">
-          <List title="Lakukan sekarang" items={guidance.doNow} />
-          <List title="Hindari" items={guidance.avoid} />
+          <List kind="do" title="Lakukan sekarang" items={guidance.doNow} />
+          <List kind="avoid" title="Hindari" items={guidance.avoid} />
           <List
+            kind="watch"
             title={
               guidance.level === 'selfcare'
                 ? 'Periksakan ke dokter bila'
@@ -206,24 +221,7 @@ export default function Result({
               <li key={r}>{r}</li>
             ))}
           </ul>
-          <dl>
-            {answers.area && (
-              <div>
-                <dt>Bagian tubuh</dt>
-                <dd>{areaLabel(answers.area)}</dd>
-              </div>
-            )}
-            <div>
-              <dt>Keluhan</dt>
-              <dd>{describe(answers).join(', ')}</dd>
-            </div>
-            {answers.duration && (
-              <div>
-                <dt>Lama</dt>
-                <dd>{durationLabel(answers.duration)}</dd>
-              </div>
-            )}
-          </dl>
+          {answers.area && <Story answers={answers} />}
           <p>Aturan sarannya disusun dari sumber publik dan belum ditinjau dokter.</p>
         </aside>
       </div>
@@ -235,7 +233,7 @@ export default function Result({
             {related.map((g) => (
               <li key={g.id}>
                 <Link to={`/panduan/${g.id}`}>
-                  <SkinPatch kind={g.skin} />
+                  <Lens kind={g.skin} />
                   <span>{g.title}</span>
                 </Link>
               </li>

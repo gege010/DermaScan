@@ -11,7 +11,20 @@ function features(kind: string, w: number, h: number): Feature[] {
     r: r * Math.min(w, h),
     type,
   });
+  if (kind.startsWith('level')) {
+    const n = Number(kind.slice(5));
+    return n ? [at(0.5, 0.5, 0.12 + n * 0.055, 'rash'), at(0.42, 0.56, n * 0.04, 'rash')] : [];
+  }
   switch (kind) {
+    case 'heat':
+      return [...Array(9)].map((_, i) => ({
+        x: (0.2 + i * 0.1) * w,
+        y: (i % 2 ? 0.42 : 0.6) * h,
+        r: (0.1 + i * 0.13) * h,
+        type: 'rash',
+      }));
+    case 'wound':
+      return [at(0.5, 0.5, 0.25, 'wound')];
     case 'mole':
       return [at(0.5, 0.5, 0.24, 'mole')];
     case 'papules':
@@ -36,12 +49,11 @@ function features(kind: string, w: number, h: number): Feature[] {
       return [at(0.5, 0.5, 0.8, 'freckles')];
     case 'pits':
       return [
+        at(0.5, 0.52, 0.42, 'nail'),
         at(0.4, 0.36, 0.05, 'pit'),
         at(0.56, 0.44, 0.06, 'pit'),
         at(0.44, 0.58, 0.05, 'pit'),
         at(0.62, 0.62, 0.045, 'pit'),
-        at(0.52, 0.74, 0.04, 'pit'),
-        at(0.66, 0.32, 0.04, 'pit'),
       ];
     case 'blisters':
       return [
@@ -54,6 +66,21 @@ function features(kind: string, w: number, h: number): Feature[] {
       return [];
   }
 }
+/** Skin seen through the dermatoscope: the frame every round picture shares. */
+export function Lens({ kind, ticks }: { kind: string; ticks?: boolean }) {
+  return (
+    <span className="lens-view">
+      <SkinPatch kind={kind} />
+      {ticks && (
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          {[...Array(13)].map((_, i) => (
+            <path key={i} d={`M${64 + i * 6} 190v${i % 3 ? -5 : -9}`} />
+          ))}
+        </svg>
+      )}
+    </span>
+  );
+}
 export default function SkinPatch({ kind, className = '' }: { kind: string; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const { tone } = useSession();
@@ -62,8 +89,12 @@ export default function SkinPatch({ kind, className = '' }: { kind: string; clas
     const seed = kind.length * 1.7;
     const draw = () => {
       const { clientWidth: w, clientHeight: h } = canvas;
-      const scale = Math.max(9, Math.min(w, h) / (kind === 'pores' ? 9 : 15));
-      drawSkin(canvas, tone.hex, { scale, features: features(kind, w, h), seed });
+      const scale = Math.max(
+        kind === 'body' ? 6 : 9,
+        Math.min(w, h) / (kind === 'pores' ? 9 : kind === 'body' ? 32 : 15),
+      );
+      const small = kind === 'body' || Math.min(w, h) < 60 ? { calm: 'all' as const } : {};
+      drawSkin(canvas, tone.hex, { scale, features: features(kind, w, h), seed, ...small });
     };
     const observer = new ResizeObserver(draw);
     observer.observe(canvas);
