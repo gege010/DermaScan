@@ -1,86 +1,90 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
-import type { Assessment } from './types';
-import type { JournalEntry } from './types';
+import { TONES } from './skin/tones';
+import type { Tone } from './skin/tones';
 import { JOURNAL_KEY, readEntries, storageEnabled } from './storage';
-export type ScanDraft = {
+import type { JournalEntry } from './storage';
+import type { Answers } from './triage';
+
+export type Draft = Answers & {
+  noDanger: boolean;
   file: File | null;
-  symptoms: string[];
-  area: string;
-  duration: string;
-  imageKind: string;
+  imageKind: 'clinical' | 'dermoscopy';
   consent: boolean;
 };
-const initialDraft: ScanDraft = {
-  file: null,
+export const emptyDraft: Draft = {
+  danger: [],
+  noDanger: false,
   symptoms: [],
-  area: 'face',
-  duration: 'unknown',
+  area: '',
+  duration: '',
+  severity: 3,
+  file: null,
   imageKind: 'clinical',
   consent: false,
 };
+export type JournalForm = { note: string; area: string; level: number; editing: string | null };
+export const emptyForm: JournalForm = { note: '', area: 'Wajah', level: 3, editing: null };
+
+type Set<T> = Dispatch<SetStateAction<T>>;
 type Session = {
-  draft: ScanDraft;
-  setDraft: Dispatch<SetStateAction<ScanDraft>>;
-  result: Assessment | null;
-  setResult: Dispatch<SetStateAction<Assessment | null>>;
-  journalDraft: string;
-  setJournalDraft: Dispatch<SetStateAction<string>>;
+  draft: Draft;
+  setDraft: Set<Draft>;
+  form: JournalForm;
+  setForm: Set<JournalForm>;
   entries: JournalEntry[];
-  setEntries: Dispatch<SetStateAction<JournalEntry[]>>;
+  setEntries: Set<JournalEntry[]>;
   persistent: boolean;
-  setPersistent: Dispatch<SetStateAction<boolean>>;
-  journalEditor: { area: string; feeling: string; editing: string | null };
-  setJournalEditor: Dispatch<
-    SetStateAction<{ area: string; feeling: string; editing: string | null }>
-  >;
+  setPersistent: Set<boolean>;
+  tone: Tone;
+  setTone: Set<Tone>;
 };
 const Context = createContext<Session | null>(null);
+
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [draft, setDraft] = useState(initialDraft);
-  const [result, setResult] = useState<Assessment | null>(null);
-  const [journalDraft, setJournalDraft] = useState('');
-  const [entries, setEntries] = useState<JournalEntry[]>(readEntries);
+  const [draft, setDraft] = useState(emptyDraft);
+  const [form, setForm] = useState(emptyForm);
+  const [entries, setEntries] = useState(readEntries);
   const [persistent, setPersistent] = useState(storageEnabled);
-  const [journalEditor, setJournalEditor] = useState<{
-    area: string;
-    feeling: string;
-    editing: string | null;
-  }>({ area: 'Wajah', feeling: 'Belum yakin', editing: null });
+  const [tone, setTone] = useState(TONES[2]);
+
   useEffect(() => {
-    function update(event: StorageEvent) {
-      if (event.key === JOURNAL_KEY || event.key === null) {
-        setEntries(readEntries());
-        setPersistent(storageEnabled());
-      }
+    const style = document.documentElement.style;
+    style.setProperty('--skin', tone.hex);
+    style.setProperty('--skin-ink', tone.ink);
+    style.setProperty('--mark', tone.mark);
+    style.setProperty('--on-mark', tone.onMark);
+  }, [tone]);
+  useEffect(() => {
+    function sync(event: StorageEvent) {
+      if (event.key !== JOURNAL_KEY && event.key !== null) return;
+      setEntries(readEntries());
+      setPersistent(storageEnabled());
     }
-    window.addEventListener('storage', update);
-    return () => window.removeEventListener('storage', update);
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
   }, []);
+  const unsaved = !!form.note.trim();
   useEffect(() => {
-    if (!journalDraft.trim()) return;
-    function guard(e: BeforeUnloadEvent) {
-      e.preventDefault();
-      e.returnValue = '';
-    }
+    if (!unsaved) return;
+    const guard = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener('beforeunload', guard);
     return () => window.removeEventListener('beforeunload', guard);
-  }, [journalDraft]);
+  }, [unsaved]);
+
   return (
     <Context.Provider
       value={{
         draft,
         setDraft,
-        result,
-        setResult,
-        journalDraft,
-        setJournalDraft,
+        form,
+        setForm,
         entries,
         setEntries,
         persistent,
         setPersistent,
-        journalEditor,
-        setJournalEditor,
+        tone,
+        setTone,
       }}
     >
       {children}
@@ -88,7 +92,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 }
 export function useSession() {
-  const ctx = useContext(Context);
-  if (!ctx) throw new Error('Session provider missing');
-  return ctx;
+  const context = useContext(Context);
+  if (!context) throw new Error('SessionProvider is missing');
+  return context;
 }

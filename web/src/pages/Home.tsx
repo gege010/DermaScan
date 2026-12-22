@@ -1,107 +1,91 @@
-import {
-  ArrowRight,
-  ArrowUpRight,
-  ScanLine,
-  BookOpen,
-  NotebookPen,
-  LockKeyhole,
-} from 'lucide-react';
 import { Link } from 'react-router-dom';
-import SkinStudy from '../components/SkinStudy';
-import { ArrowLink, Art } from '../components/ui';
-import articles from '../../../content/education.json';
+import { Loop } from '../components/Ink';
+import Layers from '../components/Layers';
+import LevelChart from '../components/LevelChart';
+import SkinHero from '../components/SkinHero';
+import SkinSlab from '../components/SkinSlab';
+import { SymptomLinks } from '../components/Symptoms';
+import { guides } from '../guides';
+
+const SAMPLE = [7, 7, 6, 6, 4, 5, 3, 2].map((level, i) => ({
+  id: String(i),
+  date: new Date(2026, 2, 2 + i * 2).toISOString(),
+  area: 'Tangan',
+  note: '',
+  level,
+}));
 
 export default function Home() {
   return (
     <>
-      <section className="hero container">
-        <div className="hero-copy">
-          <h1>
-            Kenali kulitmu <em>lebih dekat.</em>
-          </h1>
-          <p className="hero-description">
-            Pahami keluhan kulit lewat foto dan gejala, baca panduan bersumber, dan catat perubahan
-            kulitmu secara pribadi.
-          </p>
-          <div className="hero-actions">
-            <Link className="button primary" to="/analisis">
-              Mulai kenali kulit
-              <ArrowUpRight size={19} />
-            </Link>
-            <Link className="quiet-link" to="/panduan">
-              Lihat panduan
-              <ArrowRight size={16} />
-            </Link>
-          </div>
-          <p className="privacy-caption">
-            <LockKeyhole size={13} />
-            Foto diproses tanpa disimpan oleh aplikasi.
-          </p>
+      <SkinHero>
+        <h1>Ada yang berubah di kulitmu?</h1>
+        <p>
+          Ceritakan keluhanmu, tambahkan foto bila mau, lalu ketahui apa yang bisa dilakukan di
+          rumah dan kapan harus ke dokter.
+        </p>
+        <div className="actions">
+          <Link className="button on-skin" to="/periksa">
+            Periksa keluhan
+          </Link>
+          <Link className="text-link" to="/contoh">
+            Lihat contoh hasil
+          </Link>
         </div>
-        <div className="hero-visual">
-          <div className="visual-caption">
-            <span>ATLAS KULIT</span>
-            <span>Ilustrasi edukatif</span>
-          </div>
-          <SkinStudy />
+      </SkinHero>
+      <section className="container complaints" aria-labelledby="complaints-title">
+        <h2 id="complaints-title">Apa yang sedang kamu alami?</h2>
+        <SymptomLinks />
+        <p className="emergency-line">
+          Sulit bernapas, atau kulit melepuh disertai demam?{' '}
+          <a href="tel:119">
+            Telepon 119
+            <Loop />
+          </a>{' '}
+          atau langsung ke IGD.
+        </p>
+      </section>
+      <Layers />
+      <section className="container journal-teaser">
+        <div>
+          <h2>Satu foto jarang cukup. Catatan dua minggu jauh lebih membantu.</h2>
+          <p>
+            Tulis keluhan dan seberapa mengganggu rasanya. Jurnal menyusunnya menjadi grafik dan
+            ringkasan yang bisa kamu cetak untuk dokter. Tidak perlu akun.
+          </p>
+          <Link className="button" to="/jurnal">
+            Buka jurnal
+          </Link>
+        </div>
+        <div>
+          <LevelChart entries={SAMPLE} area="Tangan" />
+          <p className="hint">Contoh dari data rekaan.</p>
         </div>
       </section>
-      <section className="container section home-directory" aria-labelledby="directory-title">
-        <div className="section-head">
-          <h2 id="directory-title">Apa yang ingin kamu lakukan?</h2>
-        </div>
-        <div className="path-grid">
-          {[
-            {
-              icon: ScanLine,
-              title: 'Analisis keluhan',
-              body: 'Ceritakan gejalamu. Tambahkan foto jika perlu, lalu lihat langkah berikutnya.',
-              to: '/analisis',
-            },
-            {
-              icon: BookOpen,
-              title: 'Baca panduan',
-              body: 'Temukan panduan perawatan kulit dan telusuri sumber dermatologinya.',
-              to: '/panduan',
-            },
-            {
-              icon: NotebookPen,
-              title: 'Catat perubahan',
-              body: 'Simpan catatan gejala dan perubahan kulit untuk konsultasi berikutnya.',
-              to: '/jurnal',
-            },
-          ].map((item) => (
-            <Link className="path-card" key={item.to} to={item.to}>
-              <item.icon size={22} strokeWidth={1.5} />
-              <div>
-                <h3>{item.title}</h3>
-                <p>{item.body}</p>
-              </div>
-              <ArrowUpRight className="path-arrow" size={20} aria-hidden="true" />
+      <section className="container" aria-labelledby="guides-title">
+        <div className="guide-feature">
+          <SkinSlab calm="left" features={[{ x: 0.76, y: 0.5, r: 62, type: 'mole' }]}>
+            <Link to="/panduan/changing-skin">
+              <h2 id="guides-title">Tahi lalat mana yang perlu diperiksa?</h2>
+              <span>Baca panduannya</span>
             </Link>
-          ))}
-        </div>
-      </section>
-      <section className="container section home-reading" aria-labelledby="reading-title">
-        <div className="section-head">
-          <h2 id="reading-title">Panduan pilihan</h2>
-          <ArrowLink to="/panduan">Semua panduan</ArrowLink>
-        </div>
-        <div className="article-grid">
-          {articles.slice(0, 3).map((a) => (
-            <Link className="article-card" to={`/panduan/${a.id}`} key={a.id}>
-              <Art kind={a.art} />
-              <div className="article-meta">
-                <span>{a.category}</span>
-                <span>{a.minutes} menit baca</span>
-              </div>
-              <h3>
-                {a.title}
-                <ArrowUpRight size={20} />
-              </h3>
-              <p>{a.excerpt}</p>
+          </SkinSlab>
+          <div>
+            <p>Setiap panduan diringkas dari sumber medis publik, dan tautan aslinya selalu ada.</p>
+            <ul>
+              {['itchy-skin', 'dark-marks', 'ringworm', 'contact-dermatitis'].map((id) => {
+                const g = guides.find((x) => x.id === id)!;
+                return (
+                  <li key={id}>
+                    <Link to={`/panduan/${id}`}>{g.title}</Link>
+                  </li>
+                );
+              })}
+            </ul>
+            <Link className="button quiet" to="/panduan">
+              Semua {guides.length} panduan
             </Link>
-          ))}
+          </div>
         </div>
       </section>
     </>

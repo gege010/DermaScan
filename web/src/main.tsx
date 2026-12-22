@@ -1,8 +1,8 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import '@fontsource-variable/manrope';
-import '@fontsource-variable/dm-sans';
+import '@fontsource-variable/familjen-grotesk';
+import '@fontsource-variable/atkinson-hyperlegible-next';
 import App from './App';
 import './styles.css';
 ReactDOM.createRoot(document.getElementById('root')!).render(
