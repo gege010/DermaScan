@@ -1,5 +1,4 @@
 import io
-import json
 from pathlib import Path
 
 import numpy as np
@@ -32,65 +31,106 @@ def photo(size=(320, 320), dark=False):
 
 def submit(client, contents=None, **fields):
     return client.post(
-        "/api/v1/analyze",
+        "/api/v1/photo",
         data={"consent": "true", **fields},
         files={"file": ("photo.png", contents or photo(), "image/png")},
     )
 
 
-def test_api_works_without_tensorflow_and_never_fabricates_diagnosis(client):
-    result = submit(client).json()
-    assert result["assessment"]["status"] == "unsupported"
-    assert result["candidates"] == []
-    assert result["model"]["clinical_validation"] is False
-    assert len(result["references"]) == 3
+class FakeService(ModelService):
+    """A loaded service with fixed scores, so routing is tested without TensorFlow."""
+
+    def __init__(self, candidates, attention=None):
+        super().__init__(Path("missing"))
+        self.model, self.kind, self.candidates, self.grid = object(), "test", candidates, attention
+
+    def predict(self, *args):
+        if isinstance(self.candidates, Exception):
+            raise self.candidates
+        return self.candidates
+
+    def attention(self, *args):
+        if isinstance(self.grid, Exception):
+            raise self.grid
+        return self.grid
 
 
-def test_consent_required(client):
-    assert submit(client, consent="false").status_code == 422
-
-
-@pytest.mark.parametrize("symptom", ["breathing", "blisters_fever"])
-def test_emergency_overrides_photo_and_model(client, symptom):
-    response = client.post(
-        "/api/v1/analyze", data={"consent": "true", "symptoms": json.dumps([symptom])}
-    )
+def result_with(candidates, attention=None):
+    with TestClient(create_app(FakeService(candidates, attention))) as client:
+        response = submit(client)
     assert response.status_code == 200
-    assert response.json()["assessment"]["status"] == "urgent"
-    assert response.json()["education"] == []
-    assert response.json()["candidates"] == []
+    return response
 
 
-def test_changing_lesion_cannot_be_reassured_by_model(client):
-    result = submit(client, symptoms='["changing_mole"]').json()
-    assert result["assessment"]["status"] == "review"
-    assert not result["candidates"]
+def candidate(code, score):
+    return {"code": code, "name": code, "score": score}
 
 
-@pytest.mark.parametrize("symptoms", ["{}", '["invalid"]', "[{}]", "invalid"])
-def test_untrusted_symptoms_rejected(client, symptoms):
-    assert submit(client, symptoms=symptoms).status_code == 422
+def test_works_without_a_model_and_never_invents_a_match(client):
+    result = submit(client).json()
+    assert (result["status"], result["reason"]) == ("checked", "model_off")
+    assert result["candidates"] == [] and result["attention"] is None
+    assert result["model"]["clinical_validation"] is False
+
+
+def test_consent_and_file_are_required(client):
+    assert submit(client, consent="false").status_code == 422
+    assert client.post("/api/v1/photo", data={"consent": "true"}).status_code == 422
+    assert submit(client, image_kind="invalid").status_code == 422
 
 
 def test_image_signature_not_just_mime(client):
     assert submit(client, b"this is not an image").status_code == 422
 
 
-def test_image_quality_retakes(client):
-    assert submit(client, photo(dark=True)).json()["assessment"]["status"] == "retake"
+def test_dark_photo_asks_for_a_retake(client):
+    result = submit(client, photo(dark=True)).json()
+    assert result["status"] == "retake"
+    assert "gelap" in result["quality"]["issues"][0]
 
 
-def test_missing_file_and_invalid_enum(client):
-    assert client.post("/api/v1/analyze", data={"consent": "true"}).status_code == 422
-    assert submit(client, area="invalid").status_code == 422
+def test_blurred_photo_asks_for_a_retake(client):
+    ramp = np.linspace(70, 190, 400, dtype=np.uint8)
+    file = io.BytesIO()
+    Image.fromarray(np.repeat(ramp[None, :, None], 400, 0).repeat(3, 2)).save(file, "PNG")
+    assert "buram" in submit(client, file.getvalue()).json()["quality"]["issues"][0]
 
 
 def test_image_range_contract():
-    image = prepare_image(photo())
-    array = image.tensor((300, 300))
+    array = prepare_image(photo()).tensor((300, 300))
     assert array.shape == (1, 300, 300, 3)
     assert array.dtype == np.float32
     assert array.max() > 1
+
+
+def test_match_returns_candidates_and_attention():
+    result = result_with([candidate("acne", 0.9)], [[0.0, 1.0]]).json()
+    assert result["status"] == "matched"
+    assert result["attention"] == [[0.0, 1.0]]
+    assert result["needs_review"] is False
+
+
+@pytest.mark.parametrize(
+    "candidates,expected",
+    [
+        ([candidate("mel", 0.99)], True),
+        ([candidate("nv", 0.8), candidate("mel", 0.12)], True),
+        ([candidate("nv", 0.97), candidate("mel", 0.02)], False),
+    ],
+)
+def test_review_labels_raise_the_recommendation_even_as_runner_up(candidates, expected):
+    assert result_with(candidates).json()["needs_review"] is expected
+
+
+def test_no_candidates_means_out_of_scope():
+    assert result_with([]).json()["reason"] == "out_of_scope"
+
+
+def test_model_and_attention_errors_do_not_leak():
+    failed = result_with(RuntimeError("sensitive internal detail"))
+    assert "sensitive" not in failed.text and failed.json()["reason"] == "model_failed"
+    partial = result_with([candidate("acne", 0.9)], RuntimeError("sensitive")).json()
+    assert partial["status"] == "matched" and partial["attention"] is None
 
 
 def test_health_is_explicit_and_readiness_configurable(client, monkeypatch):
@@ -101,29 +141,8 @@ def test_health_is_explicit_and_readiness_configurable(client, monkeypatch):
     assert client.get("/health").headers["cache-control"] == "no-store"
 
 
-def test_model_exception_degrades_without_exposing_error(client):
-    def broken(*args):
-        raise RuntimeError("sensitive internal detail")
-
-    client.app.state.model_service.predict = broken
-    response = submit(client)
-    assert response.status_code == 200
-    assert "sensitive internal detail" not in response.text
-    assert response.json()["assessment"]["status"] == "unsupported"
-
-
-def test_raw_label_mapping_does_not_fall_back_to_normal(client):
-    client.app.state.model_service.predict = lambda *args: [
-        {"code": "mel", "name": "Melanoma", "score": 0.99}
-    ]
-    result = submit(client).json()
-    assert result["assessment"]["status"] == "review"
-    assert result["model"]["clinical_validation"] is False
-
-
 def test_file_size_limit(client):
-    response = submit(client, b"0" * (10 * 1024 * 1024 + 1))
-    assert response.status_code == 413
+    assert submit(client, b"0" * (10 * 1024 * 1024 + 1)).status_code == 413
 
 
 def test_rate_limit(monkeypatch):
@@ -133,6 +152,5 @@ def test_rate_limit(monkeypatch):
         assert submit(client).status_code == 429
 
 
-def test_content_and_legacy_migration(client):
-    assert len(client.get("/api/v1/knowledge").json()) >= 6
-    assert client.post("/predict").status_code == 410
+def test_guides_are_served(client):
+    assert len(client.get("/api/v1/knowledge").json()) >= 12

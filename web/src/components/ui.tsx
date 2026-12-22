@@ -1,70 +1,28 @@
 import { useEffect, useId, useRef } from 'react';
 import type { ReactNode } from 'react';
-import { ArrowUpRight, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
+/** A ring drawn with a surgical skin marker. The overlap at the top is deliberate. */
+export function Ring({ size }: { size: number }) {
+  return (
+    <svg className="ring" viewBox="0 0 100 100" aria-hidden="true">
+      <path
+        pathLength="1"
+        strokeWidth={350 / size}
+        d="M58 7C30 1 6 20 6 50c0 27 20 45 46 44 26-1 43-20 42-46C93 22 74 5 43 10"
+      />
+    </svg>
+  );
+}
 export function Brand() {
   return (
-    <Link className="brand" to="/" aria-label="DermaScan beranda">
-      <svg className="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-        <path d="M3 11 16 4l13 7-13 7L3 11Z" fill="currentColor" />
-        <path
-          d="m3 17 13 7 13-7M3 23l13 7 13-7"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinejoin="round"
-        />
-      </svg>
-      DermaScan<span className="brand-period">.</span>
+    <Link className="brand" to="/" aria-label="DermaScan, ke beranda">
+      <span className="brand-mark" aria-hidden="true">
+        <Ring size={31} />
+      </span>
+      DermaScan
     </Link>
-  );
-}
-export function ArrowLink({
-  to,
-  children,
-  className = '',
-}: {
-  to: string;
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <Link className={`arrow-link ${className}`} to={to}>
-      {children}
-      <ArrowUpRight size={18} />
-    </Link>
-  );
-}
-export function SectionHead({
-  eyebrow,
-  title,
-  children,
-}: {
-  eyebrow: string;
-  title: string;
-  children?: ReactNode;
-}) {
-  return (
-    <div className="section-head">
-      <div>
-        <p className="eyebrow">{eyebrow}</p>
-        <h2>{title}</h2>
-      </div>
-      {children}
-    </div>
-  );
-}
-export function Notice({
-  children,
-  tone = 'info',
-}: {
-  children: ReactNode;
-  tone?: 'info' | 'danger' | 'warning';
-}) {
-  return (
-    <div className={`notice ${tone}`} role={tone === 'danger' ? 'alert' : undefined}>
-      {children}
-    </div>
   );
 }
 export function Dialog({
@@ -85,6 +43,8 @@ export function Dialog({
     const dialog = ref.current;
     const previous = document.activeElement as HTMLElement | null;
     dialog?.showModal();
+    // React's autoFocus fires on mount, before the dialog opens.
+    dialog?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
     return () => {
       if (dialog?.open) dialog.close();
       if (previous?.isConnected) previous.focus({ preventScroll: true });
@@ -111,17 +71,33 @@ export function Dialog({
     </dialog>
   );
 }
-export function Art({ kind }: { kind: string }) {
+const WORDS = ['Tidak terasa', 'Ringan', 'Cukup mengganggu', 'Sangat mengganggu'];
+export const levelWord = (n: number) => WORDS[n === 0 ? 0 : n <= 3 ? 1 : n <= 6 ? 2 : 3];
+export function LevelSlider({
+  id,
+  value,
+  onChange,
+}: {
+  id: string;
+  value: number;
+  onChange: (value: number) => void;
+}) {
   return (
-    <div className={`article-art art-${kind}`} aria-hidden="true">
-      <div className="art-object">
-        <i />
-        <i />
-        <i />
-        <i />
-        <i />
-      </div>
-      <span>DERMASCAN / FIELD NOTES</span>
+    <div className="level">
+      <label htmlFor={id}>Seberapa mengganggu?</label>
+      <output htmlFor={id}>
+        <strong>{value}</strong> {levelWord(value)}
+      </output>
+      <input
+        id={id}
+        type="range"
+        min={0}
+        max={10}
+        value={value}
+        aria-valuetext={`${value} dari 10, ${levelWord(value).toLowerCase()}`}
+        style={{ '--fill': `${value * 10}%` } as React.CSSProperties}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
     </div>
   );
 }
