@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useSession } from '../session';
-import { drawSkin } from '../skin/renderer';
+import { drawSkin, onSkinReady } from '../skin/renderer';
 import type { Feature } from '../skin/renderer';
 import { TONES } from '../skin/tones';
 import { Ring } from './Ink';
@@ -75,7 +75,7 @@ export default function SkinHero({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     if (!size.w || !canvas.current) return;
-    const id = requestAnimationFrame(() => {
+    const draw = () => {
       const marks: Feature[] = spots.map((s) => ({ x: s.x, y: s.y, r: s.r, type: s.type }));
       drawSkin(canvas.current!, tone.hex, {
         scale: wide ? 15 : 12,
@@ -83,8 +83,13 @@ export default function SkinHero({ children }: { children: ReactNode }) {
         features: marks,
         lens: { ...position, r: radius, zoom: 3 },
       });
-    });
-    return () => cancelAnimationFrame(id);
+    };
+    let id = requestAnimationFrame(draw);
+    const forget = onSkinReady(() => (id = requestAnimationFrame(draw)));
+    return () => {
+      cancelAnimationFrame(id);
+      forget();
+    };
     // `spots`, `radius` and `wide` follow from `size`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [size, position.x, position.y, tone]);
