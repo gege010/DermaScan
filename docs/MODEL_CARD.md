@@ -2,29 +2,44 @@
 
 ## Intended use
 
-Adult skin education, documentation and controlled ML research. Not diagnosis, screening clearance, prescribing, or emergency triage. No current artifact has prospective clinical validation. The API always reports `clinical_validation: false`.
+Skin education for adults and controlled machine learning research. Not for diagnosis, screening, prescribing or emergency triage. There has been no clinical validation, and the API always reports `clinical_validation: false`. The model is off by default.
 
-## Existing artifact
+## The model
 
-EfficientNetB3, 300×300 RGB input, 16 ordered labels. Locally available artifact begins with an HDF5 signature despite its `.keras` suffix. Original saved metadata reports accuracy 0.8562 and macro F1 0.6114; these are historical image-split research results, not independently reproduced in this revision. Melanoma recall is 0.3393 and combination-skin F1 is 0.0 in saved metrics. Never use aggregate accuracy as a product quality claim.
+EfficientNetB3 with a 300×300 RGB input and 16 labels: 7 dermoscopy labels from HAM10000 and 9 labels from consumer photos. The file `skin_model_best.keras` is really HDF5 and needs Keras 2.
 
-The notebook calls the additional source SD101, while the old README called it SD-198. Provenance is unresolved; it is not silently relabeled in v3. The preprocessing notebook discarded HAM10000 `lesion_id`; image-random splits may leak related lesions. Type-of-skin and disease labels are mixed in a mutually exclusive classifier even though concerns can coexist. Dermoscopy and consumer photo distributions differ. Very strong source-specific scores are not evidence of cross-device or cross-population generalization.
+The saved report gives an accuracy of 0.8562 and a macro F1 of 0.6114 on 2,038 test photos. **Those numbers are inflated and should not be quoted on their own.**
 
-## Compact research alternative
+## Data leakage
 
-Frozen ImageNet EfficientNetB0 global-average-pooled embeddings, standardized features and class-balanced logistic regression. Regularization selected on validation macro F1; test split untouched until final reporting. `--max-per-class` allows training-sample experiments. Train/validation/test membership is explicit in the input manifest; checks reject cross-split patient/lesion groups, duplicate file bytes, missing fields and missing classes. Human review must still establish true patient grouping, licensing, labels, near-duplicates and source authenticity.
+`scripts/audit_split.py` rebuilds the original random split and looks for test photos that share a source image or lesion with the training set.
 
-Artifacts include schema version, domain, label order, input dimensions, preprocessing, source manifest hash and evaluation. Operator must pin/trust artifact provenance. Do not load uploaded model/joblib files. A stable group split is necessary but not sufficient to prove generalization. ImageNet pretraining may be unsuitable for the selected conditions; compare it against a documented baseline before promotion.
+| Source | Test photos with a twin in training |
+| --- | --- |
+| Consumer photos | 969 of 1,036 (93.5%) |
+| Dermoscopy photos | 391 of 1,002 (39.0%) |
 
-## Inference and abstention
+The consumer dataset already contained cropped, flipped and recoloured copies before it was split. The acne label has 1,148 files made from 41 originals. HAM10000 has several photos of some lesions, and preprocessing dropped `lesion_id`.
 
-- Default model mode is unavailable/education; no synthetic replacement results.
-- One EXIF-aware RGB float32 0–255 preprocessing path for API, compact training and CLI.
-- File signature, pixel/file limits and basic exposure/detail checks. These do not prove skin presence, anatomical suitability or diagnostic quality.
-- Explicit image modality; compact domain mismatch yields no score. Legacy top-label modality conflict also yields no score, without rescaling incompatible scores into a false confidence.
-- Serious symptom selections bypass image inference. Research labels `mel`, `bcc`, `akiec`, `SJS-TEN` request direct evaluation rather than a normal urgency fallback.
-- All model distributions remain uncalibrated experimental scores. There is no validated OOD detector, probability-of-disease estimate, or safe threshold. No automatic prescriptions or LLM diagnosis text.
+Even with that help, melanoma recall is 0.34 and combination skin is never recognised. Per-label results are in `content/model-report.json` and on the app's *Cara kerja* page.
 
-## Promotion gates
+Other known problems: the origin of the extra source is unclear (SD101 in the notebook, SD-198 in an older README), skin types and diseases compete in one classifier, and performance across skin tones has not been measured.
 
-Independent clinical scope/content review; representative external and prospective evaluation; lesion/patient-disjoint verified provenance; per-class sensitivity/specificity with uncertainty; calibration and abstention/coverage trade-offs; non-skin and unseen disease rejection; device, age and skin-tone subgroup analysis; operational monitoring and rollback; applicable privacy/security/regulatory review. None is claimed complete merely because software tests pass.
+## What the app does with a prediction
+
+- Exposure, contrast, sharpness and size are checked first. An unclear photo gets no prediction.
+- The user says whether the photo came from a normal camera or a dermatoscope. If the top label belongs to the other kind, no scores are shown.
+- The top three labels are shown as similarity scores, next to a statement that this is not a diagnosis and that the model missed about two in three melanomas.
+- `mel`, `bcc`, `akiec` or `SJS-TEN` at a score of 0.10 or more raises the advice to seeing a dermatologist. A photo never lowers the advice.
+- A Grad-CAM map shows which areas influenced the first label. EfficientNet tends to produce false peaks in the corner cells, so those cells are limited. The map shows model attention, not the edge of a lesion.
+- Changing moles, wounds that do not heal and danger signs never reach the model.
+
+There is no validated detector for photos that are not skin or conditions outside the 16 labels.
+
+## Better training path
+
+`scripts/train_compact.py` trains a smaller model: frozen EfficientNetB0 embeddings with class-balanced logistic regression. It requires a manifest with patient or lesion groups and refuses groups or identical files that cross splits. It has not been trained on a full, grouped dataset yet.
+
+## Before clinical use
+
+Grouped retraining, external and prospective evaluation, per-label sensitivity with uncertainty, calibration, rejection of unknown images, analysis by skin tone, age and device, and review by clinicians and regulators. Passing software tests does not replace any of these.
