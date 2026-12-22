@@ -1,157 +1,416 @@
 [
   {
     "id": "skin-barrier",
-    "category": "Dasar perawatan",
-    "title": "Kenali pelindung alami kulitmu.",
-    "excerpt": "Mengapa rutinitas yang lebih sederhana sering menjadi awal yang baik.",
-    "minutes": 4,
-    "art": "barrier",
+    "category": "Perawatan harian",
+    "title": "Rutinitas dasar: bersihkan, lembapkan, lindungi",
+    "excerpt": "Tiga langkah sudah cukup untuk memulai. Tambah produk satu per satu.",
+    "minutes": 2,
+    "skin": "normal",
+    "symptoms": [],
+    "labels": [
+      "normal",
+      "combination"
+    ],
     "source": {
       "title": "American Academy of Dermatology",
       "url": "https://www.aad.org/public/everyday-care/skin-care-basics/care/skin-care-budget"
     },
     "sections": [
       {
-        "title": "Kulit tidak selalu membutuhkan lebih banyak produk",
-        "body": "Pembersih, pelembap, dan perlindungan matahari dapat menjadi dasar rutinitas. Menambahkan banyak produk sekaligus membuat pemicu iritasi lebih sulit dikenali."
+        "title": "Mulai dari tiga langkah",
+        "body": "Pembersih lembut, pelembap, dan pelindung matahari dapat menjadi dasar rutinitas. Produk lain boleh menyusul bila memang diperlukan."
       },
       {
-        "title": "Perhatikan respons kulit",
-        "body": "Gunakan pembersih lembut dan pilih produk yang sesuai dengan kebutuhan kulit. Hentikan produk baru jika muncul iritasi. Jangan mencoba mengatasi rasa perih dengan menambahkan bahan aktif lain."
+        "title": "Tambah satu produk dalam satu waktu",
+        "body": "Kalau beberapa produk baru dipakai sekaligus, pemicu iritasi sulit dilacak. Hentikan produk yang membuat kulit perih atau merah, dan jangan menutupinya dengan bahan aktif lain."
       },
       {
-        "title": "Kapan mencari bantuan",
-        "body": "Keluhan yang menetap, memburuk, atau mengganggu aktivitas perlu dibicarakan dengan dokter. Edukasi umum tidak dapat menentukan penyebab ruam atau menggantikan pemeriksaan."
+        "title": "Kapan ke dokter",
+        "body": "Keluhan yang menetap, memburuk, atau mengganggu aktivitas perlu diperiksa. Rutinitas yang baik tidak menggantikan pemeriksaan."
       }
     ]
   },
   {
     "id": "sun-protection",
-    "category": "Kebiasaan harian",
-    "title": "Perlindungan matahari, setiap hari.",
-    "excerpt": "Bukan hanya soal sunscreen. Bangun kebiasaan yang bisa kamu pertahankan.",
-    "minutes": 3,
-    "art": "sun",
+    "category": "Perawatan harian",
+    "title": "Melindungi kulit dari matahari",
+    "excerpt": "Sunscreen minimal SPF 30, ditambah tempat teduh dan pakaian yang menutupi kulit.",
+    "minutes": 2,
+    "skin": "freckles",
+    "symptoms": [],
+    "labels": [],
     "source": {
-      "title": "American Academy of Dermatology",
-      "url": "https://www.aad.org/public/everyday-care/skin-care-basics/care/skin-care-in-your-20s"
+      "title": "NHS",
+      "url": "https://www.nhs.uk/live-well/seasonal-health/sunscreen-and-sun-safety/"
     },
     "sections": [
       {
-        "title": "Gabungkan beberapa bentuk perlindungan",
-        "body": "Cari tempat teduh dan gunakan pakaian pelindung. AAD menyarankan sunscreen spektrum luas, tahan air, dengan SPF 30 atau lebih untuk rutinitas dewasa."
+        "title": "Jangan mengandalkan sunscreen saja",
+        "body": "Cari tempat teduh saat matahari sedang terik, lalu pakai pakaian dan kacamata yang melindungi. Periksa indeks UV di aplikasi cuaca. Mulai angka 3, kulit sebaiknya dilindungi."
       },
       {
-        "title": "Ikuti petunjuk pemakaian",
-        "body": "Gunakan dan aplikasikan ulang sunscreen sesuai petunjuk produk, terutama saat berada di luar ruangan, berenang, atau berkeringat."
+        "title": "Pilih dan pakai dengan benar",
+        "body": "Gunakan SPF minimal 30 yang juga melindungi dari UVA. Oleskan cukup banyak, ulangi secara berkala, dan periksa tanggal kedaluwarsanya."
       },
       {
-        "title": "Sesuaikan dengan kebutuhan",
-        "body": "Panduan ini ditujukan untuk perawatan umum orang dewasa. Kebutuhan bayi, kulit yang sedang terluka, dan kondisi medis tertentu perlu dibahas dengan tenaga kesehatan."
+        "title": "Kulit yang menggelap bukan perlindungan",
+        "body": "Kulit yang menjadi lebih gelap karena matahari tetap bisa rusak. Kulit terbakar meningkatkan risiko kanker kulit."
       }
     ]
   },
   {
-    "id": "breakouts",
-    "category": "Memahami keluhan",
-    "title": "Jerawat butuh perhatian, bukan tekanan.",
-    "excerpt": "Mulai dari kebiasaan yang lembut sebelum mencoba lebih banyak perawatan.",
-    "minutes": 4,
-    "art": "pores",
+    "id": "dry-skin",
+    "category": "Keluhan umum",
+    "title": "Kulit kering dan terasa tertarik",
+    "excerpt": "Pelembap tanpa pewangi dan air yang tidak terlalu panas adalah langkah pertama.",
+    "minutes": 2,
+    "skin": "dry",
+    "symptoms": [
+      "dryness"
+    ],
+    "labels": [
+      "dry"
+    ],
+    "source": {
+      "title": "NHS",
+      "url": "https://www.nhs.uk/tests-and-treatments/emollients/"
+    },
+    "sections": [
+      {
+        "title": "Kunci kelembapan di kulit",
+        "body": "Pelembap membentuk lapisan yang menahan air di kulit. Losion ringan dan mudah merata, krim nyaman untuk siang hari, sedangkan salep lebih pekat dan cocok untuk kulit yang sangat kering."
+      },
+      {
+        "title": "Ganti yang membuat kulit makin kering",
+        "body": "Sabun dan sampo biasa dapat mengeringkan kulit. Pilih pembersih lembut tanpa pewangi, mandi dengan air suam-suam kuku, dan jangan menggosok kulit."
+      },
+      {
+        "title": "Kapan ke dokter",
+        "body": "Periksakan bila kulit pecah, berdarah, bernanah, atau tidak membaik. Kulit kering bisa menjadi bagian dari kondisi lain, seperti eksem atau psoriasis."
+      }
+    ]
+  },
+  {
+    "id": "itchy-skin",
+    "category": "Keluhan umum",
+    "title": "Meredakan kulit gatal",
+    "excerpt": "Tepuk atau kompres dingin, jangan digaruk. Kebanyakan gatal mereda dalam beberapa minggu.",
+    "minutes": 2,
+    "skin": "rash",
+    "symptoms": [
+      "itch"
+    ],
+    "labels": [],
+    "source": {
+      "title": "NHS",
+      "url": "https://www.nhs.uk/symptoms/itchy-skin/"
+    },
+    "sections": [
+      {
+        "title": "Yang bisa membantu",
+        "body": "Tepuk kulit sebagai ganti menggaruk, tempelkan kain lembap yang dingin, dan mandi dengan air sejuk atau suam-suam kuku. Pakai pelembap tanpa pewangi serta baju katun yang longgar. Jaga kuku tetap pendek."
+      },
+      {
+        "title": "Yang sebaiknya dihindari",
+        "body": "Hindari pakaian ketat, wol, atau bahan sintetis. Jangan berlama-lama mandi, dan hindari sabun serta pelembap berpewangi."
+      },
+      {
+        "title": "Kapan ke dokter",
+        "body": "Periksakan bila gatal mengganggu keseharian, sangat berat, terasa di seluruh tubuh, terus kambuh, muncul saat hamil, atau disertai ruam dan benjolan baru."
+      }
+    ]
+  },
+  {
+    "id": "acne",
+    "category": "Keluhan umum",
+    "title": "Jerawat: rawat dengan lembut",
+    "excerpt": "Bersihkan paling banyak dua kali sehari dan jangan dipencet.",
+    "minutes": 3,
+    "skin": "papules",
+    "symptoms": [
+      "breakouts"
+    ],
+    "labels": [
+      "acne"
+    ],
+    "source": {
+      "title": "NHS",
+      "url": "https://www.nhs.uk/conditions/acne/"
+    },
+    "sections": [
+      {
+        "title": "Mengenali jerawat",
+        "body": "Jerawat biasanya muncul di wajah, dada, dan punggung. Bentuknya bisa berupa komedo, bintil, bintil bernanah, sampai benjolan besar yang nyeri di bawah kulit. Pada kulit gelap, bintil dapat tampak cokelat atau ungu, bukan merah."
+      },
+      {
+        "title": "Perawatan di rumah",
+        "body": "Cuci dengan pembersih lembut tanpa menggosok. Pilih produk berlabel nonkomedogenik. Memencet jerawat dapat meninggalkan bekas."
+      },
+      {
+        "title": "Kapan ke dokter",
+        "body": "Periksakan bila benjolannya dalam dan nyeri, mulai meninggalkan bekas, atau membuatmu tertekan. Ada pengobatan yang dapat diresepkan dokter."
+      }
+    ]
+  },
+  {
+    "id": "oily-skin",
+    "category": "Perawatan harian",
+    "title": "Merawat kulit berminyak",
+    "excerpt": "Kulit berminyak tetap perlu pelembap. Membersihkan terlalu keras justru membuatnya teriritasi.",
+    "minutes": 2,
+    "skin": "pores",
+    "symptoms": [],
+    "labels": [
+      "oily"
+    ],
     "source": {
       "title": "American Academy of Dermatology",
       "url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/oily-skin"
     },
     "sections": [
       {
-        "title": "Hindari membersihkan secara berlebihan",
-        "body": "Kulit berminyak tetap membutuhkan perawatan lembut. Membersihkan terlalu keras dapat mengiritasi kulit. Pilih produk berlabel nonkomedogenik atau oil-free bila sesuai."
+        "title": "Bersihkan tanpa menggosok",
+        "body": "Cuci wajah hingga dua kali sehari dan setelah berkeringat, dengan pembersih yang lembut. Hindari pembersih berbahan minyak atau alkohol."
       },
       {
-        "title": "Jangan memencet benjolan",
-        "body": "Memencet dapat melukai kulit. Tidak semua benjolan merupakan jerawat dan sebuah foto tidak selalu dapat membedakannya."
+        "title": "Tetap pakai pelembap",
+        "body": "Kulit berminyak masih membutuhkan air. Pilih produk berlabel bebas minyak dan nonkomedogenik, idealnya dengan SPF 30 atau lebih untuk siang hari."
       },
       {
-        "title": "Buat catatan untuk konsultasi",
-        "body": "Catat kapan benjolan muncul, apakah terasa nyeri, dan produk yang digunakan. Keluhan yang menetap atau meninggalkan bekas sebaiknya dievaluasi dokter."
+        "title": "Bila produk terasa keras",
+        "body": "Asam salisilat, glikolat, dan laktat dapat mengurangi minyak, tetapi bisa terlalu keras bagi sebagian orang. Kurangi atau hentikan bila kulit teriritasi."
+      }
+    ]
+  },
+  {
+    "id": "contact-dermatitis",
+    "category": "Keluhan umum",
+    "title": "Ruam setelah memakai produk baru",
+    "excerpt": "Dermatitis kontak biasanya membaik setelah pemicunya ditemukan dan dihindari.",
+    "minutes": 2,
+    "skin": "rash",
+    "symptoms": [
+      "redness",
+      "itch"
+    ],
+    "labels": [],
+    "source": {
+      "title": "NHS",
+      "url": "https://www.nhs.uk/conditions/contact-dermatitis/"
+    },
+    "sections": [
+      {
+        "title": "Tanda dan waktunya",
+        "body": "Kulit menjadi gatal, kering, pecah, atau melepuh dalam hitungan jam sampai hari setelah terkena pemicu. Kulit terang dapat memerah, sedangkan kulit gelap bisa tampak cokelat tua, ungu, atau keabu-abuan. Tangan dan wajah paling sering terkena."
+      },
+      {
+        "title": "Cari pemicunya",
+        "body": "Pemicu yang sering ditemukan adalah sabun, deterjen, pelarut, kosmetik, logam seperti nikel, dan terlalu sering terkena air. Catat produk baru dan kapan ruam muncul."
+      },
+      {
+        "title": "Kapan ke dokter",
+        "body": "Periksakan bila ruam berat, terus kambuh, tidak membaik, atau pemicunya tidak ditemukan."
+      }
+    ]
+  },
+  {
+    "id": "ringworm",
+    "category": "Keluhan umum",
+    "title": "Kurap: ruam yang sering berbentuk cincin",
+    "excerpt": "Infeksi jamur yang umum dan biasanya bisa diobati dengan obat dari apotek.",
+    "minutes": 2,
+    "skin": "ring",
+    "symptoms": [
+      "itch",
+      "redness"
+    ],
+    "labels": [],
+    "source": {
+      "title": "NHS",
+      "url": "https://www.nhs.uk/conditions/ringworm/"
+    },
+    "sections": [
+      {
+        "title": "Seperti apa bentuknya",
+        "body": "Ruam bersisik, kering, bengkak, atau gatal yang sering berbentuk cincin. Di wajah, leher, dan kulit kepala bentuknya bisa berbeda. Warnanya kurang terlihat pada kulit gelap."
+      },
+      {
+        "title": "Bukan karena cacing",
+        "body": "Kurap disebabkan jamur. Apoteker dapat membantu memilih obat antijamur. Pakai sampai tuntas sesuai petunjuk walau ruam sudah memudar."
+      },
+      {
+        "title": "Kapan ke dokter",
+        "body": "Periksakan bila ruam ada di kulit kepala, tidak membaik setelah diobati, atau daya tahan tubuhmu sedang lemah."
+      }
+    ]
+  },
+  {
+    "id": "dark-marks",
+    "category": "Perubahan warna",
+    "title": "Bercak gelap setelah luka atau jerawat",
+    "excerpt": "Hiperpigmentasi pascaradang umum terjadi pada kulit yang lebih gelap.",
+    "minutes": 2,
+    "skin": "dark",
+    "symptoms": [
+      "discoloration"
+    ],
+    "labels": [
+      "hyperpigmentation"
+    ],
+    "source": {
+      "title": "DermNet",
+      "url": "https://dermnetnz.org/topics/postinflammatory-hyperpigmentation"
+    },
+    "sections": [
+      {
+        "title": "Mengapa muncul",
+        "body": "Setelah luka, ruam, atau jerawat, kulit dapat menyimpan pigmen lebih banyak. Bercaknya cenderung lebih pekat dan bertahan lebih lama pada kulit gelap."
+      },
+      {
+        "title": "Yang bisa membantu",
+        "body": "Tangani penyebab peradangannya, jangan memencet atau menggaruk, dan lindungi area tersebut dari matahari agar tidak bertambah gelap."
+      },
+      {
+        "title": "Kapan ke dokter",
+        "body": "Periksakan bercak yang muncul tanpa sebab jelas, membesar, berubah bentuk, atau terdiri dari beberapa warna."
+      }
+    ]
+  },
+  {
+    "id": "vitiligo",
+    "category": "Perubahan warna",
+    "title": "Vitiligo: bercak putih pada kulit",
+    "excerpt": "Terjadi karena kulit kekurangan melanin. Bercaknya lebih mudah terbakar matahari.",
+    "minutes": 2,
+    "skin": "pale",
+    "symptoms": [
+      "discoloration"
+    ],
+    "labels": [
+      "Vitiligo"
+    ],
+    "source": {
+      "title": "NHS",
+      "url": "https://www.nhs.uk/conditions/vitiligo/"
+    },
+    "sections": [
+      {
+        "title": "Mengenali vitiligo",
+        "body": "Biasanya bermula sebagai bercak pucat yang perlahan menjadi putih, sering di wajah, leher, tangan, dan lipatan kulit. Umumnya tidak menimbulkan rasa kering, meski sesekali gatal."
+      },
+      {
+        "title": "Melindungi bercak",
+        "body": "Area yang kehilangan pigmen lebih rentan terbakar. Gunakan sunscreen dengan SPF tinggi dan pakaian yang menutupi."
+      },
+      {
+        "title": "Kapan ke dokter",
+        "body": "Bercak putih memiliki beberapa kemungkinan penyebab. Dokter dapat memastikannya dan membahas pilihan perawatan."
+      }
+    ]
+  },
+  {
+    "id": "nail-psoriasis",
+    "category": "Perubahan warna",
+    "title": "Kuku berlubang atau menebal",
+    "excerpt": "Psoriasis dan infeksi jamur bisa terlihat mirip pada kuku.",
+    "minutes": 2,
+    "skin": "pits",
+    "symptoms": [
+      "nails"
+    ],
+    "labels": [
+      "Nail_psoriasis"
+    ],
+    "source": {
+      "title": "DermNet",
+      "url": "https://dermnetnz.org/topics/nail-psoriasis"
+    },
+    "sections": [
+      {
+        "title": "Dua penyebab yang sering tertukar",
+        "body": "Pada psoriasis, permukaan kuku dapat berlekuk kecil atau berlubang. Infeksi jamur biasanya bermula dari tepi kuku, lalu membuatnya menebal, rapuh, dan berubah warna."
+      },
+      {
+        "title": "Rawat kuku dengan lembut",
+        "body": "Jaga kuku tetap pendek dan kering. Hindari mencongkel bagian bawahnya karena dapat memperburuk kerusakan."
+      },
+      {
+        "title": "Kapan ke dokter",
+        "body": "Periksakan bila kuku nyeri, terangkat, atau berubah tanpa sebab jelas. Pemeriksaan sampel kuku dapat membedakan jamur dari penyebab lain."
       }
     ]
   },
   {
     "id": "changing-skin",
     "category": "Kapan ke dokter",
-    "title": "Perubahan kecil yang perlu dicatat.",
-    "excerpt": "Kenali perubahan lesi dan siapkan informasi yang berguna untuk konsultasi.",
-    "minutes": 3,
-    "art": "mole",
+    "title": "Tahi lalat yang berubah",
+    "excerpt": "Perubahan ukuran, bentuk, atau warna adalah alasan untuk memeriksakannya.",
+    "minutes": 2,
+    "skin": "mole",
+    "symptoms": [
+      "changing_mole",
+      "nonhealing"
+    ],
+    "labels": [
+      "nv",
+      "mel",
+      "bcc",
+      "bkl",
+      "df",
+      "vasc",
+      "akiec"
+    ],
     "source": {
-      "title": "American Academy of Dermatology",
-      "url": "https://www.aad.org/public/diseases/skin-cancer"
+      "title": "NHS",
+      "url": "https://www.nhs.uk/conditions/moles/"
     },
     "sections": [
       {
-        "title": "Perhatikan perubahan",
-        "body": "Tahi lalat yang berubah bentuk, warna, ukuran, atau luka yang tidak sembuh perlu diperiksa. Foto berkala dapat membantu mendokumentasikan perubahan, tetapi tidak memastikan apakah sebuah lesi berbahaya."
+        "title": "Tahi lalat yang umumnya tidak berbahaya",
+        "body": "Kebanyakan berbentuk bulat atau lonjong dengan tepi rata, bisa datar maupun menonjol. Pada kulit gelap warnanya cenderung lebih tua."
       },
       {
-        "title": "Jangan menunggu skor AI",
-        "body": "Hasil model yang tampak meyakinkan tidak boleh menunda pemeriksaan langsung. Pemeriksaan kulit dapat memerlukan dermoskopi dan prosedur lain yang tidak tersedia dalam aplikasi ini."
+        "title": "Perubahan yang perlu diperiksa",
+        "body": "Periksakan tahi lalat yang berubah ukuran, bentuk, atau warna, bertepi tidak rata, berwarna campuran, berdarah, berkerak, atau gatal. Luka yang tidak kunjung sembuh juga perlu dilihat dokter."
       },
       {
-        "title": "Bawa cerita lengkapnya",
-        "body": "Siapkan waktu mulai perubahan, gejala, obat yang digunakan, dan foto sebelumnya jika ada. Jurnal DermaScan dapat membantu menyusun catatan tersebut."
-      }
-    ]
-  },
-  {
-    "id": "dry-skin",
-    "category": "Dasar perawatan",
-    "title": "Saat kulit terasa kering dan tertarik.",
-    "excerpt": "Kembalikan perhatian pada kelembapan dan kebiasaan membersihkan kulit.",
-    "minutes": 3,
-    "art": "water",
-    "source": {
-      "title": "American Academy of Dermatology",
-      "url": "https://www.aad.org/public/everyday-care/skin-care-basics"
-    },
-    "sections": [
-      {
-        "title": "Mulai dengan lembut",
-        "body": "Hindari menggosok kulit dan air yang terlalu panas. Pertimbangkan pelembap tanpa pewangi, terutama ketika kulit terasa kering."
-      },
-      {
-        "title": "Kering bukan sebuah diagnosis",
-        "body": "Rasa kering dapat berhubungan dengan lingkungan, produk, maupun kondisi kulit tertentu. Tampilan foto saja tidak cukup untuk menentukan penyebabnya."
-      },
-      {
-        "title": "Catat dan evaluasi",
-        "body": "Catat pemicu dan respons terhadap produk. Jika disertai luka, nyeri, atau keluhan menetap, minta penilaian tenaga kesehatan."
+        "title": "Bantu dokter melihat perubahannya",
+        "body": "Ambil foto dari jarak dan cahaya yang sama, lalu catat tanggalnya. Jangan menunggu bila perubahannya sudah terlihat."
       }
     ]
   },
   {
     "id": "serious-rash",
     "category": "Kapan ke dokter",
-    "title": "Kenali tanda yang tidak boleh menunggu.",
-    "excerpt": "Sebagian keluhan membutuhkan pertolongan medis, bukan analisis foto.",
+    "title": "Tanda kulit yang butuh pertolongan segera",
+    "excerpt": "Ruam melepuh dengan demam, sulit bernapas, dan ruam yang tidak memudar saat ditekan.",
     "minutes": 2,
-    "art": "alert",
+    "skin": "blisters",
+    "symptoms": [
+      "blisters_fever",
+      "breathing",
+      "nonblanching",
+      "infection"
+    ],
+    "labels": [
+      "SJS-TEN"
+    ],
     "source": {
       "title": "NHS",
       "url": "https://www.nhs.uk/conditions/stevens-johnson-syndrome/"
     },
     "sections": [
       {
-        "title": "Melepuh, demam, atau luka pada mulut dan mata",
-        "body": "Ruam yang melepuh disertai demam atau luka pada mulut dan mata dapat menunjukkan reaksi serius. Cari pertolongan medis segera; jangan menunggu hasil aplikasi."
+        "title": "Pergi ke IGD sekarang",
+        "body": "Kulit melepuh atau mengelupas disertai demam atau luka di mulut dan mata. Bibir, lidah, atau tenggorokan membengkak, atau sulit bernapas. Ruam gelap yang tidak memudar saat ditekan gelas pada orang yang tampak sakit berat."
       },
       {
-        "title": "Sulit bernapas atau pembengkakan wajah",
-        "body": "Gejala tersebut memerlukan pertolongan segera. Minta bantuan orang terdekat dan cari layanan gawat darurat."
+        "title": "Periksakan hari ini",
+        "body": "Kulit yang nyeri, panas, dan bengkak dapat menandakan infeksi yang perlu antibiotik. Warna merahnya mungkin kurang terlihat pada kulit gelap."
       },
       {
-        "title": "Siapkan informasi obat",
-        "body": "Bawa daftar obat, suplemen, dan waktu mulai munculnya gejala. Jangan menggunakan rekomendasi perawatan umum sebagai pengganti pertolongan darurat."
+        "title": "Bawa daftar obatmu",
+        "body": "Reaksi kulit berat sering dipicu obat. Catat semua obat dan suplemen yang diminum, termasuk kapan mulai meminumnya."
       }
     ]
   }

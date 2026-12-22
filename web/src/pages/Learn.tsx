@@ -1,185 +1,181 @@
-import { useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, BookOpen, Search, X } from 'lucide-react';
-import { Art } from '../components/ui';
-import articles from '../../../content/education.json';
+import { Search, X } from 'lucide-react';
+import SkinPatch from '../components/SkinPatch';
+import { guides } from '../guides';
+
+const ALL = 'Semua';
+const text = (g: (typeof guides)[number]) =>
+  `${g.title} ${g.excerpt} ${g.sections.map((s) => `${s.title} ${s.body}`).join(' ')}`.toLocaleLowerCase(
+    'id-ID',
+  );
 
 export default function Learn() {
   const [params, setParams] = useSearchParams();
-  const query = params.get('q') || '';
-  const category = params.get('kategori') || 'Semua';
-  const [composing, setComposing] = useState(false);
-  const categories = ['Semua', ...new Set(articles.map((a) => a.category))];
-  const filtered = articles.filter(
-    (a) =>
-      (category === 'Semua' || a.category === category) &&
-      `${a.title} ${a.excerpt}`
-        .toLocaleLowerCase('id-ID')
-        .includes(query.trim().toLocaleLowerCase('id-ID')),
+  const query = params.get('q') ?? '';
+  const category = params.get('kategori') ?? ALL;
+  const words = query.toLocaleLowerCase('id-ID').split(/\s+/).filter(Boolean);
+  const found = guides.filter(
+    (g) =>
+      (category === ALL || g.category === category) &&
+      words.every((word) => text(g).includes(word)),
   );
   function update(key: string, value: string) {
     const next = new URLSearchParams(params);
-    if (value && !(key === 'kategori' && value === 'Semua')) next.set(key, value);
+    if (value && value !== ALL) next.set(key, value);
     else next.delete(key);
     setParams(next, { replace: true });
   }
   return (
-    <div className="container page learn-page">
-      <div className="page-intro">
-        <p className="eyebrow">RUANG BELAJAR</p>
-        <h1>
-          Kenal lebih dekat.
-          <br />
-          Rawat lebih sadar.
-        </h1>
+    <div className="container page">
+      <div className="page-head">
+        <h1>Panduan kulit</h1>
         <p>
-          Penjelasan sederhana, sumber yang bisa kamu telusuri.
-          <br />
-          Untuk keputusan kecil yang berarti bagi kulitmu.
+          Ringkasan singkat dari NHS, American Academy of Dermatology, dan DermNet. Belum ditinjau
+          dokter, jadi sumber aslinya selalu disertakan.
         </p>
       </div>
       <div className="library-tools">
-        <div className="filter-buttons" aria-label="Kategori panduan">
-          {categories.map((c) => (
+        <div className="search">
+          <Search size={20} aria-hidden="true" />
+          <label className="sr-only" htmlFor="search">
+            Cari panduan
+          </label>
+          <input
+            id="search"
+            type="search"
+            value={query}
+            placeholder="Cari gejala atau kondisi"
+            onChange={(e) => update('q', e.target.value)}
+          />
+          {query && (
             <button
               type="button"
+              className="icon-button"
+              aria-label="Hapus pencarian"
+              onClick={() => {
+                update('q', '');
+                document.getElementById('search')?.focus();
+              }}
+            >
+              <X size={18} />
+            </button>
+          )}
+        </div>
+        <div className="filters" role="group" aria-label="Kategori">
+          {[ALL, ...new Set(guides.map((g) => g.category))].map((c) => (
+            <button
               key={c}
-              aria-pressed={category === c}
+              type="button"
+              aria-pressed={c === category}
               onClick={() => update('kategori', c)}
             >
               {c}
             </button>
           ))}
         </div>
-        <div className="search-field">
-          <Search size={17} />
-          <label className="visually-hidden" htmlFor="article-search">
-            Cari panduan
-          </label>
-          <input
-            id="article-search"
-            type="search"
-            value={query}
-            onCompositionStart={() => setComposing(true)}
-            onCompositionEnd={() => setComposing(false)}
-            onChange={(e) => update('q', e.target.value)}
-            onKeyDown={(e) => {
-              if (composing && e.key === 'Enter') e.preventDefault();
-            }}
-            placeholder="Cari panduan…"
-          />
-          {query && (
-            <button
-              type="button"
-              aria-label="Hapus pencarian"
-              className="icon-button"
-              onClick={() => {
-                update('q', '');
-                document.getElementById('article-search')?.focus();
-              }}
-            >
-              <X size={16} />
-            </button>
-          )}
-        </div>
       </div>
-      <p className="result-count" role="status">
-        {filtered.length} panduan untuk kamu
+      <p className="count" role="status">
+        {found.length} panduan
       </p>
-      {filtered.length ? (
-        <div className="article-grid library-grid">
-          {filtered.map((a) => (
-            <Link
-              className="article-card"
-              to={`/panduan/${a.id}`}
-              state={{ librarySearch: params.toString() }}
-              key={a.id}
-            >
-              <Art kind={a.art} />
-              <div className="article-meta">
-                <span>{a.category}</span>
-                <span>{a.minutes} menit baca</span>
-              </div>
-              <h2>
-                {a.title}
-                <ArrowUpRight size={19} />
-              </h2>
-              <p>{a.excerpt}</p>
-            </Link>
+      {found.length ? (
+        <ul className="guide-grid">
+          {found.map((g) => (
+            <li key={g.id}>
+              <Link to={`/panduan/${g.id}`} state={{ search: params.toString() }}>
+                <SkinPatch kind={g.skin} />
+                <h2>{g.title}</h2>
+                <p>{g.excerpt}</p>
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       ) : (
-        <div className="empty-state">
-          <BookOpen size={32} strokeWidth={1} />
-          <h2>Belum menemukan yang kamu cari.</h2>
-          <p>Coba kata yang lebih umum atau lihat seluruh panduan.</p>
-          <button type="button" className="button secondary" onClick={() => setParams({})}>
-            Lihat semua panduan
-            <ArrowUpRight size={17} />
+        <div className="empty">
+          <h2>Tidak ada panduan yang cocok</h2>
+          <p>Coba kata yang lebih umum, misalnya “gatal” atau “bercak”.</p>
+          <button type="button" className="button quiet" onClick={() => setParams({})}>
+            Tampilkan semua panduan
           </button>
         </div>
       )}
-      <div className="editorial-note">
-        <span className="eyebrow">TENTANG PANDUAN INI</span>
-        <p>
-          Dirangkum dari sumber dermatologi publik. Materi edukatif untuk orang dewasa, belum
-          ditinjau klinisi DermaScan. Kebutuhan setiap orang dapat berbeda.
-        </p>
-      </div>
     </div>
   );
 }
+
 export function Article() {
   const { id } = useParams();
-  const librarySearch = useLocation().state?.librarySearch;
-  const article = articles.find((a) => a.id === id);
-  if (!article)
+  const search: string | undefined = useLocation().state?.search;
+  const guide = guides.find((g) => g.id === id);
+  if (!guide)
     return (
-      <div className="container page empty-state">
-        <h1>Panduan tidak ditemukan.</h1>
-        <Link className="button primary" to="/panduan">
-          Kembali ke ruang belajar
+      <div className="container page empty">
+        <h1>Panduan ini tidak ditemukan</h1>
+        <Link className="button" to="/panduan">
+          Lihat semua panduan
         </Link>
       </div>
     );
+  const others = guides
+    .filter((g) => g.category === guide.category && g.id !== guide.id)
+    .slice(0, 3);
+  const urgent = guide.id === 'serious-rash';
   return (
-    <article className="container page article-page">
-      <Link className="back-link" to={{ pathname: '/panduan', search: librarySearch }}>
-        <ArrowLeft size={16} />
-        Ruang belajar
-      </Link>
-      <div className="article-header">
-        <p className="eyebrow">
-          {article.category} · {article.minutes} MENIT BACA
-        </p>
-        <h1>{article.title}</h1>
-        <p>{article.excerpt}</p>
-      </div>
-      <Art kind={article.art} />
+    <article className="container page article">
+      <header>
+        <div>
+          <Link to={{ pathname: '/panduan', search }}>Kembali ke panduan</Link>
+          <h1>{guide.title}</h1>
+          <p>{guide.excerpt}</p>
+        </div>
+        <SkinPatch kind={guide.skin} />
+      </header>
       <div className="article-body">
-        {article.sections.map((s) => (
-          <section key={s.title}>
-            <h2>{s.title}</h2>
-            <p>{s.body}</p>
-          </section>
-        ))}
-        <div className="article-source">
-          <p className="eyebrow">BACA SUMBER ASLINYA</p>
-          <a href={article.source.url} target="_blank" rel="noreferrer">
-            {article.source.title}
-            <ArrowUpRight size={17} />
-          </a>
-          <p>
-            Ringkasan edukatif, bukan panduan pengobatan pribadi. Belum ditinjau klinisi DermaScan.
+        <div>
+          {guide.sections.map((s) => (
+            <section
+              key={s.title}
+              className={
+                s.title === 'Kapan ke dokter' || s.title.startsWith('Pergi') ? 'when' : undefined
+              }
+            >
+              <h2>{s.title}</h2>
+              <p>{s.body}</p>
+            </section>
+          ))}
+          <p className="source">
+            Diringkas dari{' '}
+            <a href={guide.source.url} target="_blank" rel="noreferrer">
+              {guide.source.title}
+            </a>
+            . Gambar di halaman ini ilustrasi buatan, bukan foto pasien.
           </p>
         </div>
-        <div className="article-next">
-          <h3>Ingin mencatat yang kamu rasakan?</h3>
-          <Link className="arrow-link" to="/jurnal">
-            Buka jurnal kulit
-            <ArrowUpRight size={17} />
-          </Link>
-        </div>
+        <aside>
+          {urgent ? (
+            <a className="button call" href="tel:119">
+              Telepon 119
+            </a>
+          ) : (
+            <Link
+              className="button"
+              to={guide.symptoms[0] ? `/periksa?gejala=${guide.symptoms[0]}` : '/periksa'}
+            >
+              Periksa keluhan ini
+            </Link>
+          )}
+          {others.length > 0 && (
+            <>
+              <h2>Baca juga</h2>
+              <ul>
+                {others.map((g) => (
+                  <li key={g.id}>
+                    <Link to={`/panduan/${g.id}`}>{g.title}</Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </aside>
       </div>
     </article>
   );

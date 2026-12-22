@@ -1,0 +1,9 @@
+{
+  "max_bytes": 10485760,
+  "max_pixels": 20000000,
+  "min_side": 224,
+  "min_brightness": 35,
+  "max_brightness": 235,
+  "min_contrast": 8,
+  "min_sharpness": 8
+}
