@@ -84,6 +84,7 @@ test('home: lens, skin tones and shortcuts work', async ({ page }) => {
 test('lens can be dragged with a pointer', async ({ page }) => {
   await page.goto('/');
   const lens = page.getByRole('button', { name: /Lensa pembesar/ });
+  await lens.scrollIntoViewIfNeeded();
   const box = (await lens.boundingBox())!;
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
   await page.mouse.move(x, y);
@@ -340,10 +341,16 @@ for (const route of PAGES)
     expect(report.violations.map((v) => `${v.id}: ${v.nodes[0].html}`)).toEqual([]);
     for (const width of [320, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 800 });
-      const extra = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      );
-      expect(extra, `${width}px`).toBeLessThanOrEqual(0);
+      // The first frame after a resize can still use the old media queries.
+      await expect
+        .poll(
+          () =>
+            page.evaluate(
+              () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            ),
+          { message: `${width}px` },
+        )
+        .toBeLessThanOrEqual(0);
     }
   });
 

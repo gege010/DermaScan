@@ -1,6 +1,6 @@
 /**
- * Draws skin procedurally: a network of furrows, pores, and pigment, lit from
- * the upper left. One hidden WebGL canvas serves every picture on the site, so
+ * Draws skin procedurally: a soft globe with fine grain, pigment and relief, lit
+ * like a product in a white studio. One hidden WebGL canvas serves every picture on the site, so
  * there are no photos of real patients and no image downloads.
  */
 export type Feature = { x: number; y: number; r: number; type: FeatureType };
@@ -20,20 +20,21 @@ export const FEATURES = {
 } as const;
 export type FeatureType = keyof typeof FEATURES;
 export type Scene = {
-  /** Pixels per furrow cell, before device scaling. */
+  /** Pixels per grain cell, before device scaling. */
   scale: number;
   features: Feature[];
   lens?: { x: number; y: number; r: number; zoom: number };
   seed?: number;
-  /** Smooth, evenly lit skin where text sits. 'ends' means top and bottom. */
-  calm?: 'left' | 'ends' | 'all';
+  /** The curved surface in canvas pixels. Everything outside it stays transparent. */
+  globe: { x: number; y: number; r: number };
 };
-const MAX = 14;
+// The shader unrolls this loop, so every extra slot slows the first visit.
+const MAX = 5;
 
 const FRAGMENT = `
 precision highp float;
 uniform vec2 uRes; uniform vec3 uTone; uniform float uScale; uniform float uSeed;
-uniform float uCalm; uniform vec4 uLens; uniform vec4 uF[${MAX}]; uniform int uCount;
+uniform vec3 uGlobe; uniform vec4 uLens; uniform vec4 uF[${MAX}]; uniform int uCount;
 vec2 hash2(vec2 p){p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3)));return fract(sin(p+uSeed)*43758.5453);}
 float hash(vec2 p){return hash2(p).x;}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -45,84 +46,101 @@ vec3 cells(vec2 p){vec2 n=floor(p),f=fract(p);float a=9.,b=9.;float id=0.;
   return vec3(a,b-a,id);}
 float nail(vec4 f,vec2 p){vec2 d=abs((p-f.xy)/f.z)/vec2(.70,.95);return pow(d.x*d.x*d.x+d.y*d.y*d.y,1./3.);}
 vec2 warp(vec2 p){vec2 q=vec2(noise(p*.16),noise(p*.16+19.))-.5;p+=q*2.6;return vec2(p.x*.92+p.y*.16,p.y*1.14);}
-float inside(vec4 f,vec2 p,float wob){vec2 d=(p-f.xy)/f.z;float a=length(d)+(fbm(d*1.6+f.x*3.)-.47)*wob;return a;}
+// How ragged the outline of each feature type is.
+float ragged(float t){return t==1.?.45:t==2.?.25:t==3.?.8:t==4.?.95:t==5.?.85:t==6.?.8:t==7.?.22:t==9.?.3:t==10.?.2:.55;}
+float inside(vec4 f,vec2 p){vec2 v=(p-f.xy)/f.z;float a=length(v)+(fbm(v*1.6+f.x*3.)-.47)*ragged(f.w);return a;}
 float height(vec2 p){
   vec2 q=warp(p);vec3 a=cells(q);vec3 b=cells(q*2.35+4.);
-  float h=.62*smoothstep(0.,.30,a.y)+.30*smoothstep(0.,.34,b.y)+.16*fbm(p*3.);
-  for(int i=0;i<${MAX};i++){if(i>=uCount)break;vec4 f=uF[i];
-    if(f.w==2.){float d=inside(f,p,.25);h=mix(h,.55+h*.25,smoothstep(1.2,.5,d));h+=2.1*pow(max(0.,1.-d*d),1.3);}
-    if(f.w==10.){float d=inside(f,p,.2);float m=smoothstep(1.05,.75,d);h=mix(h,.5,m)+m*3.0*sqrt(max(0.,1.-d*d));}
-    if(f.w==1.){float d=inside(f,p,.45);h+=.55*smoothstep(1.,.35,d);}
-    if(f.w==3.){float m=smoothstep(1.1,.6,inside(f,p,.8));vec3 c=cells(q*.62+2.);h+=m*(1.15*smoothstep(0.,.16,c.y)-1.1+.5*c.z);}
-    if(f.w==7.){float d=inside(f,p,.22);h+=.8*exp(-pow((d-.82)*6.,2.));}
-    if(f.w==6.){h+=.45*smoothstep(1.1,.6,inside(f,p,.7))*fbm(p*1.3);}
-    if(f.w==11.){float d=inside(f,p,.55);h+=1.1*exp(-pow((d-1.)*5.,2.));h=mix(h,.2+1.5*fbm(p*2.6),smoothstep(1.,.7,d));}
-    if(f.w==12.){float k=nail(f,p);vec2 d=(p-f.xy)/f.z;h+=.9*smoothstep(1.35,1.05,k);h=mix(h,2.6-2.2*d.x*d.x+.05*sin(d.x*46.),smoothstep(1.02,.98,k));}
-    if(f.w==9.){float d=inside(f,p,.3);h-=1.5*smoothstep(1.,.3,d);}
+  float h=.34*smoothstep(0.,.55,a.y)+.22*smoothstep(0.,.6,b.y)+.30*fbm(p*1.7);
+  for(int i=0;i<${MAX};i++){if(i>=uCount)break;vec4 f=uF[i];float d=inside(f,p);
+    if(f.w==2.){h=mix(h,.55+h*.25,smoothstep(1.2,.5,d));h+=2.1*pow(max(0.,1.-d*d),1.3);}
+    if(f.w==10.){float m=smoothstep(1.05,.75,d);h=mix(h,.5,m)+m*3.0*sqrt(max(0.,1.-d*d));}
+    if(f.w==1.){h+=.55*smoothstep(1.,.35,d);}
+    if(f.w==3.){float m=smoothstep(1.1,.6,d);vec3 c=cells(q*.62+2.);h+=m*(1.15*smoothstep(0.,.16,c.y)-1.1+.5*c.z);}
+    if(f.w==7.){h+=.8*exp(-pow((d-.82)*6.,2.));}
+    if(f.w==6.){h+=.45*smoothstep(1.1,.6,d)*fbm(p*1.3);}
+    if(f.w==11.){h+=1.1*exp(-pow((d-1.)*5.,2.));h=mix(h,.2+1.5*fbm(p*2.6),smoothstep(1.,.7,d));}
+    if(f.w==12.){float k=nail(f,p);vec2 v=(p-f.xy)/f.z;h+=.9*smoothstep(1.35,1.05,k);h=mix(h,2.6-2.2*v.x*v.x+.05*sin(v.x*46.),smoothstep(1.02,.98,k));}
+    if(f.w==9.){h-=1.5*smoothstep(1.,.3,d);}
   }
   return h;}
+vec2 unroll(vec2 d){float r=length(d);return r<.001?d:d*asin(min(r,.9995))/r;}
 void main(){
   vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y);
+  vec2 g=(px-uGlobe.xy)/uGlobe.z;float gr=length(g);
+  float edge=1.-smoothstep(1.-1.6/uGlobe.z,1.,gr);
+  if(edge<=0.){gl_FragColor=vec4(0.);return;}
+  float gz=sqrt(max(0.,1.-gr*gr));
   float r=uLens.z>0.?length(px-uLens.xy)/uLens.z:9.;
-  float in_=1.-smoothstep(.985,1.0,r);
-  vec2 s=in_>.5?uLens.xy+(px-uLens.xy)/(uLens.w*(1.-.10*r*r)):px;
+  float in_=step(r,1.);
+  vec2 s=uGlobe.xy+unroll(g)*uGlobe.z;
+  if(in_>.5)s=uGlobe.xy+unroll((uLens.xy-uGlobe.xy)/uGlobe.z)*uGlobe.z+(px-uLens.xy)/(uLens.w*(1.-.10*r*r));
   vec2 p=s/uScale;
-  float e=in_>.5?.035:.07;
-  float h=height(p),hx=height(p+vec2(e,0.)),hy=height(p+vec2(0.,e));
-  vec2 uv=px/uRes;float calm=0.;
-  if(uCalm==1.)calm=1.-smoothstep(.34,.60,uv.x);
-  if(uCalm==2.)calm=max(1.-smoothstep(.36,.47,uv.y),smoothstep(.76,.82,uv.y));
-  if(uCalm==3.)calm=1.;
-  calm*=1.-in_;
-  float soft=uCalm==3.?1.5:calm;
-  vec3 n=normalize(vec3((h-hx)/e,(h-hy)/e,mix(6.2,17.,soft)));
+  float e=in_>.5?.035:.09;
+  float t[3];
+  // One call in a loop compiles far faster than three written out.
+  for(int i=0;i<3;i++)t[i]=height(p+(i==1?vec2(e,0.):i==2?vec2(0.,e):vec2(0.)));
+  float h=t[0],hx=t[1],hy=t[2];
+  vec2 bump=vec2(h-hx,h-hy)/e;
+  vec3 n=normalize(vec3(bump,in_>.5?9.:11.));
   float lum=dot(uTone,vec3(.3,.59,.11));
   float mel=1.-lum;
   vec3 dark=uTone*vec3(.50,.40,.37);
-  vec3 blood=mix(vec3(.80,.24,.24),vec3(.47,.06,.19),mel);
+  vec3 blood=mix(vec3(.80,.24,.24),vec3(.43,.07,.15),mel);
   vec3 c=uTone;
-  c=mix(c,dark,.30*(fbm(p*.34)-.42));
+  c=mix(c,dark,.16*(fbm(p*.22)-.42));
   c=mix(c,uTone*vec3(1.10,1.0,.96),.35*fbm(p*.2+9.));
-  c=mix(c,dark,mix(.24,.09,soft)*(1.-smoothstep(0.,.9,h)));
+  c=mix(c,dark,.10*(1.-smoothstep(0.,.7,h)));
   vec3 cell=cells(warp(p));
   float pore=step(.86,cell.z)*smoothstep(.15,.04,cell.x);
-  c=mix(c,dark*.72,pore*.6*(1.-calm));
+  c=mix(c,dark*.8,pore*(in_>.5?.4:.10));
   float vessel=smoothstep(.045,.0,abs(fbm(p*.75+31.)-.5))*smoothstep(.46,.62,fbm(p*.3+3.));
   if(in_>.5)c=mix(c,blood,vessel*.38*(1.-mel*.55));
-  for(int i=0;i<${MAX};i++){if(i>=uCount)break;vec4 f=uF[i];
-    if(f.w==1.){float d=inside(f,p,.45);float m=smoothstep(1.02,.80,d);
+  for(int i=0;i<${MAX};i++){if(i>=uCount)break;vec4 f=uF[i];float d=inside(f,p);
+    if(f.w==1.){float m=smoothstep(1.02,.80,d);
       vec3 br=mix(vec3(.30,.16,.11),vec3(.10,.055,.045),smoothstep(.35,.85,mel));
       float net=smoothstep(.20,.0,cells(p*3.1+3.).y);
       vec3 body=mix(mix(c,br,.72),br*.62,in_>.5?net*.85:.25*net+.35*fbm(p*2.));
       body=mix(body,br*.5,.6*smoothstep(.62,.05,d));
       c=mix(c,body,m);}
-    if(f.w==2.){float d=inside(f,p,.25);c=mix(c,mix(uTone,blood,mix(.58,.95,mel)),smoothstep(1.75,.4,d)*.62);
+    if(f.w==2.){c=mix(c,mix(uTone,blood,mix(.58,.95,mel)),smoothstep(1.75,.4,d)*.62);
       c=mix(c,mix(vec3(.97,.90,.72),uTone,mel*.5),smoothstep(.34,.12,d)*.75);}
-    if(f.w==10.){float d=inside(f,p,.2);c=mix(c,mix(uTone,blood,.45),smoothstep(1.7,.9,d)*.55);
+    if(f.w==10.){c=mix(c,mix(uTone,blood,.45),smoothstep(1.7,.9,d)*.55);
       c=mix(c,mix(uTone,vec3(.98,.88,.74),.45),smoothstep(1.,.7,d)*.6);}
-    if(f.w==3.){float m=smoothstep(1.1,.55,inside(f,p,.8));vec3 k=cells(warp(p)*.62+2.);
+    if(f.w==3.){float m=smoothstep(1.1,.55,d);vec3 k=cells(warp(p)*.62+2.);
       c=mix(c,mix(uTone,vec3(.93,.90,.88),.52),m*smoothstep(.02,.22,k.y)*(.35+.65*k.z));
-      c=mix(c,mix(dark,blood,.35),m*smoothstep(.10,.0,k.y)*.6);}
-    if(f.w==4.){float m=smoothstep(1.15,.45,inside(f,p,.95));c=mix(c,dark*vec3(.98,.88,.88),m*.72);}
-    if(f.w==5.){float m=smoothstep(1.02,.90,inside(f,p,.85));c=mix(c,mix(uTone,vec3(.98,.90,.85),.84),m);}
-    if(f.w==6.){float d=inside(f,p,.9);c=mix(c,mix(uTone,blood,mix(.60,.95,mel)),smoothstep(1.2,.3,d)*(.45+.55*fbm(p*1.1)));}
-    if(f.w==7.){float d=inside(f,p,.22);c=mix(c,mix(uTone,blood,mix(.66,.95,mel)),exp(-pow((d-.82)*4.6,2.))*.85+.16*smoothstep(.9,.5,d));}
+      c=mix(c,mix(dark,blood,.35),m*smoothstep(.10,.0,k.y)*.38);}
+    if(f.w==4.){float m=smoothstep(1.15,.45,d);c=mix(c,dark*vec3(.98,.88,.88),m*.72);}
+    if(f.w==5.){float m=smoothstep(1.02,.90,d);c=mix(c,mix(uTone,vec3(.98,.90,.85),.84),m);}
+    if(f.w==6.){c=mix(c,mix(uTone,blood,mix(.60,.95,mel)),smoothstep(1.2,.3,d)*(.45+.55*fbm(p*1.1)));}
+    if(f.w==7.){c=mix(c,mix(uTone,blood,mix(.66,.95,mel)),exp(-pow((d-.82)*4.6,2.))*.85+.16*smoothstep(.9,.5,d));}
     if(f.w==8.){float m=smoothstep(1.1,.7,length((p-f.xy)/f.z));vec3 k=cells(p*.52+11.);
       c=mix(c,mix(uTone,dark,.92),m*step(.42,k.z)*smoothstep(.10+.24*k.z,.05,k.x+.10*fbm(p*2.)));}
-    if(f.w==11.){float d=inside(f,p,.55);c=mix(c,mix(uTone,blood,.55),smoothstep(1.9,.9,d)*.6);
+    if(f.w==11.){c=mix(c,mix(uTone,blood,.55),smoothstep(1.9,.9,d)*.6);
       vec3 crust=mix(vec3(.50,.17,.12),vec3(.74,.47,.24),smoothstep(.42,.62,fbm(p*1.9)));c=mix(c,crust*mix(1.,.62,mel),smoothstep(1.,.8,d)*.92);}
-    if(f.w==12.){float k=nail(f,p);vec2 d=(p-f.xy)/f.z;vec3 plate=mix(uTone,vec3(.97,.79,.75),.72);
-      plate=mix(plate,vec3(.98,.93,.89),smoothstep(-.66,-.70,d.y)*.85);plate=mix(plate,vec3(.99,.91,.88),smoothstep(.52,.44,length((d-vec2(0.,1.05))*vec2(1.,1.1)))*.7);
+    if(f.w==12.){float k=nail(f,p);vec2 v=(p-f.xy)/f.z;vec3 plate=mix(uTone,vec3(.97,.79,.75),.72);
+      plate=mix(plate,vec3(.98,.93,.89),smoothstep(-.66,-.70,v.y)*.85);plate=mix(plate,vec3(.99,.91,.88),smoothstep(.52,.44,length((v-vec2(0.,1.05))*vec2(1.,1.1)))*.7);
       c=mix(c,dark,smoothstep(1.16,1.0,k)*.55);c=mix(c,plate,smoothstep(1.015,.985,k));}
-    if(f.w==9.){float d=inside(f,p,.3);c=mix(c,dark,smoothstep(1.,.4,d)*.5);}
+    if(f.w==9.){c=mix(c,dark,smoothstep(1.,.4,d)*.5);}
   }
-  float diff=dot(n,normalize(vec3(-.55,-.62,.9)));
-  float shade=mix(.70+.44*diff,.86+.20*diff,in_);
-  c*=shade;
-  float spec=pow(max(0.,dot(n,normalize(vec3(-.36,-.42,1.)))),42.);
-  c+=vec3(1.,.95,.9)*spec*mix(.10,.0,in_)*(.6+.4*mel);
-  if(in_>.5){c*=1.10-.42*pow(r,5.);c=pow(c,vec3(.94));}
-  gl_FragColor=vec4(clamp(c,0.,1.),1.);
+  vec3 key=normalize(vec3(-.42,-.62,.72));
+  vec3 round_=in_>.5?vec3(0.,0.,1.):vec3(g,gz);
+  vec3 nn=normalize(round_+vec3(bump/11.,0.)*(in_>.5?1.2:.8));
+  float wrap=clamp(dot(nn,key)*.62+.38,0.,1.);
+  vec3 shadow=uTone*uTone*vec3(.86,.62,.60)+vec3(.02,.008,.012);
+  vec3 lit=c*1.05+vec3(.045,.04,.04);
+  // Light travels through skin, so its shadows turn warm instead of grey.
+  vec3 deep=c*mix(vec3(.62,.42,.38),vec3(.5),mel*.4);
+  c=mix(deep,lit,smoothstep(.02,.92,wrap));
+  if(in_<.5){
+    c=mix(c,shadow,.35*smoothstep(.45,.0,wrap));
+    c+=vec3(1.,.93,.90)*pow(1.-gz,4.)*.20*(.4+.6*lum);
+  }
+  float spec=pow(max(0.,dot(normalize(round_+vec3(bump/11.,0.)*.35),normalize(key+vec3(0.,0.,1.)))),in_>.5?60.:22.);
+  c+=vec3(1.,.96,.93)*spec*(in_>.5?.05:.17);
+  if(in_>.5){c*=1.06-.30*pow(r,6.);}
+  c=clamp(c,0.,1.);
+  gl_FragColor=vec4(c*edge,edge);
 }`;
 
 type Engine = {
@@ -142,6 +160,7 @@ function probe(canvas: HTMLCanvasElement, gl: WebGLRenderingContext, at: Engine[
   gl.viewport(0, 0, 160, 160);
   gl.uniform2f(at('uRes'), 160, 160);
   gl.uniform1f(at('uScale'), 15);
+  gl.uniform3f(at('uGlobe'), 80, 80, 120);
   let best = Infinity;
   // The first draw also compiles the shader, so it does not count.
   for (let i = 0; i < 3; i++) {
@@ -205,7 +224,7 @@ function finish(canvas: HTMLCanvasElement, gl: WebGLRenderingContext, program: W
   return { canvas, gl, at, slow: probe(canvas, gl, at) > 6 };
 }
 
-/** Returns false while the shader compiles or without WebGL; the flat skin colour stays visible. */
+/** Returns false while the shader compiles or without WebGL; a plain globe drawn in CSS stays visible. */
 export function drawSkin(target: HTMLCanvasElement, tone: string, scene: Scene): boolean {
   if (engine === undefined && !starting) start();
   const width = target.clientWidth;
@@ -226,7 +245,8 @@ export function drawSkin(target: HTMLCanvasElement, tone: string, scene: Scene):
   gl.uniform3f(at('uTone'), rgb[0], rgb[1], rgb[2]);
   gl.uniform1f(at('uScale'), scene.scale * ratio);
   gl.uniform1f(at('uSeed'), scene.seed ?? 0);
-  gl.uniform1f(at('uCalm'), scene.calm ? { left: 1, ends: 2, all: 3 }[scene.calm] : 0);
+  const { globe } = scene;
+  gl.uniform3f(at('uGlobe'), globe.x * ratio, globe.y * ratio, globe.r * ratio);
   gl.uniform4f(
     at('uLens'),
     (lens?.x ?? 0) * ratio,
@@ -236,7 +256,13 @@ export function drawSkin(target: HTMLCanvasElement, tone: string, scene: Scene):
   );
   const packed = new Float32Array(MAX * 4);
   scene.features.slice(0, MAX).forEach((f, i) => {
-    packed.set([f.x / scene.scale, f.y / scene.scale, f.r / scene.scale, FEATURES[f.type]], i * 4);
+    // Features are placed on screen; the shader needs their place on the curved surface.
+    const [dx, dy] = [(f.x - globe.x) / globe.r, (f.y - globe.y) / globe.r];
+    const d = Math.hypot(dx, dy);
+    const k = d > 0.001 ? Math.asin(Math.min(d, 0.9995)) / d : 1;
+    const x = globe.x + dx * k * globe.r;
+    const y = globe.y + dy * k * globe.r;
+    packed.set([x / scene.scale, y / scene.scale, f.r / scene.scale, FEATURES[f.type]], i * 4);
   });
   gl.uniform4fv(at('uF[0]'), packed);
   gl.uniform1i(at('uCount'), Math.min(MAX, scene.features.length));
@@ -245,7 +271,10 @@ export function drawSkin(target: HTMLCanvasElement, tone: string, scene: Scene):
     target.width = w;
     target.height = h;
   }
-  target.getContext('2d')?.drawImage(canvas, 0, 0);
+  const paint = target.getContext('2d');
+  paint?.clearRect(0, 0, w, h);
+  paint?.drawImage(canvas, 0, 0);
+  target.dataset.ready = '';
   return true;
 }
 

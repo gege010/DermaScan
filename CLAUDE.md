@@ -18,8 +18,8 @@ Bukan alat diagnosis.
 | Aturan saran gejala (berjalan di browser) | `web/src/triage.ts` |
 | Pemeriksaan kualitas dan pengiriman foto | `web/src/photo.ts`, batasnya di `content/photo-rules.json` |
 | Halaman | `web/src/pages/` |
-| Kulit prosedural dan lensa | `web/src/skin/`, `components/SkinHero.tsx`, `components/SkinPatch.tsx` |
-| Bahasa komponen: tinta, lensa, kulit | `components/Ink.tsx`, `SkinSlab.tsx`, `Story.tsx`, `Symptoms.tsx` |
+| Kulit prosedural dan lensa | `web/src/skin/`, `components/SkinHero.tsx`, `components/Skin.tsx` |
+| Kontrol bersama: pilihan, segmen, slider, dialog | `components/Controls.tsx`, `components/ui.tsx` |
 | Token warna, huruf, tata letak | `web/src/styles.css` |
 | Isi panduan | `content/education.json` |
 | Angka kinerja model | `content/model-report.json`, dari `scripts/audit_split.py --write` |

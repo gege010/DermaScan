@@ -13,27 +13,20 @@ function features(kind: string, w: number, h: number): Feature[] {
   });
   if (kind.startsWith('level')) {
     const n = Number(kind.slice(5));
-    return n ? [at(0.5, 0.5, 0.12 + n * 0.055, 'rash'), at(0.42, 0.56, n * 0.04, 'rash')] : [];
+    return n ? [at(0.5, 0.48, 0.1 + n * 0.045, 'rash'), at(0.42, 0.55, n * 0.035, 'rash')] : [];
   }
   switch (kind) {
-    case 'heat':
-      return [...Array(9)].map((_, i) => ({
-        x: (0.2 + i * 0.1) * w,
-        y: (i % 2 ? 0.42 : 0.6) * h,
-        r: (0.1 + i * 0.13) * h,
-        type: 'rash',
-      }));
     case 'wound':
       return [at(0.5, 0.5, 0.25, 'wound')];
     case 'mole':
-      return [at(0.5, 0.5, 0.24, 'mole')];
+      return [at(0.48, 0.47, 0.2, 'mole')];
     case 'papules':
       return [
         at(0.36, 0.38, 0.1, 'papule'),
         at(0.62, 0.3, 0.07, 'papule'),
         at(0.6, 0.62, 0.12, 'papule'),
         at(0.3, 0.68, 0.06, 'papule'),
-        at(0.8, 0.52, 0.05, 'papule'),
+        at(0.79, 0.5, 0.05, 'papule'),
       ];
     case 'dry':
       return [at(0.5, 0.5, 0.75, 'dry')];
@@ -49,11 +42,11 @@ function features(kind: string, w: number, h: number): Feature[] {
       return [at(0.5, 0.5, 0.8, 'freckles')];
     case 'pits':
       return [
-        at(0.5, 0.52, 0.42, 'nail'),
-        at(0.4, 0.36, 0.05, 'pit'),
-        at(0.56, 0.44, 0.06, 'pit'),
-        at(0.44, 0.58, 0.05, 'pit'),
-        at(0.62, 0.62, 0.045, 'pit'),
+        at(0.5, 0.5, 0.34, 'nail'),
+        at(0.44, 0.4, 0.035, 'pit'),
+        at(0.56, 0.45, 0.04, 'pit'),
+        at(0.45, 0.56, 0.035, 'pit'),
+        at(0.58, 0.62, 0.03, 'pit'),
       ];
     case 'blisters':
       return [
@@ -66,37 +59,25 @@ function features(kind: string, w: number, h: number): Feature[] {
       return [];
   }
 }
-/** Skin seen through the dermatoscope: the frame every round picture shares. */
-export function Lens({ kind, ticks }: { kind: string; ticks?: boolean }) {
-  return (
-    <span className="lens-view">
-      <SkinPatch kind={kind} />
-      {ticks && (
-        <svg viewBox="0 0 200 200" aria-hidden="true">
-          {[...Array(13)].map((_, i) => (
-            <path key={i} d={`M${64 + i * 6} 190v${i % 3 ? -5 : -9}`} />
-          ))}
-        </svg>
-      )}
-    </span>
-  );
-}
-export default function SkinPatch({ kind, className = '' }: { kind: string; className?: string }) {
+/** A small globe of skin that shows one condition. Decorative: the text beside it names it. */
+export default function Skin({ kind }: { kind: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const { tone } = useSession();
   useEffect(() => {
     const canvas = ref.current!;
-    const seed = kind.length * 1.7;
-    const draw = () => {
-      const { clientWidth: w, clientHeight: h } = canvas;
-      const scale = Math.max(
-        kind === 'body' ? 6 : 9,
-        Math.min(w, h) / (kind === 'pores' ? 9 : kind === 'body' ? 32 : 15),
-      );
-      const small = kind === 'body' || Math.min(w, h) < 60 ? { calm: 'all' as const } : {};
-      drawSkin(canvas, tone.hex, { scale, features: features(kind, w, h), seed, ...small });
-    };
-    return whenSeen(canvas, draw);
+    return whenSeen(canvas, () => {
+      const size = canvas.clientWidth;
+      drawSkin(canvas, tone.hex, {
+        scale: Math.min(12, Math.max(4, size / (kind === 'pores' ? 11 : 17))),
+        globe: { x: size / 2, y: size / 2, r: size / 2 - 1 },
+        features: features(kind, size, size),
+        seed: kind.length * 1.7,
+      });
+    });
   }, [kind, tone]);
-  return <canvas ref={ref} className={`skin-patch ${className}`} aria-hidden="true" />;
+  return (
+    <span className="skin" aria-hidden="true">
+      <canvas ref={ref} />
+    </span>
+  );
 }

@@ -1,6 +1,5 @@
 import { AREAS } from '../triage';
-import { Choice, RING } from './Ink';
-import SkinPatch from './SkinPatch';
+import { Choice } from './Controls';
 
 /** One half is drawn; paired regions are mirrored around x = 60. */
 const FRONT = [
@@ -28,18 +27,6 @@ const BACK = FRONT.filter((r) => r.id !== 'face').map((r) =>
       : r,
 );
 
-/** Where the marker goes round each region: centre x, centre y, width, height. */
-const RINGS: Record<string, number[]> = {
-  scalp: [60, 15, 46, 28],
-  face: [60, 37, 44, 34],
-  neck: [60, 56, 46, 22],
-  torso: [60, 106, 76, 104],
-  back: [60, 106, 76, 104],
-  arms: [23, 108, 34, 90],
-  hands: [13, 157, 24, 32],
-  legs: [45, 201, 40, 112],
-  feet: [44, 262, 28, 26],
-};
 function Region({ d, pair }: { d: string; pair?: boolean }) {
   return (
     <>
@@ -60,51 +47,42 @@ export default function BodyMap({
 }) {
   return (
     <div className="body-map">
-      <div className="figure">
-        <SkinPatch kind="body" />
-        <svg viewBox="0 0 250 296" aria-hidden="true">
-          <mask id="figure-mask">
-            <rect width="250" height="296" fill="#fff" />
-            {[FRONT, BACK].map((side, i) => (
-              <g key={i} transform={`translate(${i * 130} 0)`} fill="#000">
-                {side.map((r) => (
-                  <Region key={r.id} {...r} />
-                ))}
+      <svg className="figure" viewBox="0 0 250 296" aria-hidden="true">
+        {/* Darkens the lower right inside of the outline, which gives the figure volume. */}
+        <filter id="volume" x="-10%" y="-10%" width="120%" height="120%">
+          <feGaussianBlur in="SourceAlpha" stdDeviation="5" />
+          <feOffset dx="-4" dy="-4" />
+          <feComposite in="SourceAlpha" operator="arithmetic" k2="1" k3="-1" result="edge" />
+          <feFlood floodColor="#2b0f08" floodOpacity="0.55" />
+          <feComposite in2="edge" operator="in" />
+          <feComposite in2="SourceAlpha" operator="in" result="shade" />
+          <feMerge>
+            <feMergeNode in="SourceGraphic" />
+            <feMergeNode in="shade" />
+          </feMerge>
+        </filter>
+        {[FRONT, BACK].map((side, i) => (
+          <g key={i} transform={`translate(${i * 130} 0)`}>
+            <g className="body" filter="url(#volume)">
+              {side.map((r) => (
+                <Region key={r.id} {...r} />
+              ))}
+            </g>
+            {side.map((r) => (
+              <g
+                key={r.id}
+                className={`region ${r.id === value ? 'on' : ''}`}
+                onClick={() => onChange(r.id)}
+              >
+                <Region {...r} />
               </g>
             ))}
-          </mask>
-          <rect x="-1" y="-1" width="252" height="298" className="paper" mask="url(#figure-mask)" />
-          {[FRONT, BACK].map((side, i) => (
-            <g key={i} transform={`translate(${i * 130} 0)`}>
-              {side.map((r) => (
-                <g key={r.id} className="region" onClick={() => onChange(r.id)}>
-                  <Region {...r} />
-                </g>
-              ))}
-              {side
-                .filter((r) => r.id === value)
-                .flatMap((r) => (r.pair ? [false, true] : [false]).map((flip) => ({ r, flip })))
-                .map(({ r, flip }) => {
-                  const [cx, cy, w, h] = RINGS[r.id];
-                  const x = flip ? 120 - cx : cx;
-                  return (
-                    <g
-                      key={`${r.id}${flip}`}
-                      className="region-ring"
-                      transform={`translate(${x - w / 2} ${cy - h / 2}) scale(${w / 100} ${h / 100})`}
-                    >
-                      <path d={RING} vectorEffect="non-scaling-stroke" />
-                      <path d={RING} vectorEffect="non-scaling-stroke" />
-                    </g>
-                  );
-                })}
-              <text x="60" y="290" textAnchor="middle">
-                {i ? 'Belakang' : 'Depan'}
-              </text>
-            </g>
-          ))}
-        </svg>
-      </div>
+            <text x="60" y="292" textAnchor="middle">
+              {i ? 'Belakang' : 'Depan'}
+            </text>
+          </g>
+        ))}
+      </svg>
       <div className="area-list" role="radiogroup" aria-label="Bagian tubuh">
         {AREAS.map((a) => (
           <Choice

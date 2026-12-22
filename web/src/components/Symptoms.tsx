@@ -1,9 +1,8 @@
 import { Link } from 'react-router-dom';
 import { SYMPTOMS } from '../triage';
-import { Ring } from './Ink';
-import { Lens } from './SkinPatch';
+import Skin from './Skin';
 
-const SKIN: Record<string, string> = {
+const KIND: Record<string, string> = {
   itch: 'level5',
   dryness: 'dry',
   redness: 'rash',
@@ -14,7 +13,7 @@ const SKIN: Record<string, string> = {
   changing_mole: 'mole',
   nonhealing: 'wound',
 };
-/** Every complaint is shown as skin under the lens; choosing one rings it. */
+/** Every complaint is shown on skin, so it can be recognised before it is read. */
 export function SymptomPicker({
   value,
   onToggle,
@@ -27,10 +26,7 @@ export function SymptomPicker({
       {SYMPTOMS.map((s) => (
         <label className="symptom" key={s.id}>
           <input type="checkbox" checked={value.includes(s.id)} onChange={() => onToggle(s.id)} />
-          <span className="symptom-view" aria-hidden="true">
-            <Lens kind={SKIN[s.id]} />
-            <Ring size={130} />
-          </span>
+          <Skin kind={KIND[s.id]} />
           <span>{s.label}</span>
         </label>
       ))}
@@ -43,10 +39,7 @@ export function SymptomLinks() {
       {SYMPTOMS.map((s) => (
         <li key={s.id}>
           <Link className="symptom" to={`/periksa?gejala=${s.id}`}>
-            <span className="symptom-view" aria-hidden="true">
-              <Lens kind={SKIN[s.id]} />
-              <Ring size={130} />
-            </span>
+            <Skin kind={KIND[s.id]} />
             <span>{s.label}</span>
           </Link>
         </li>
