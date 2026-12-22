@@ -128,11 +128,33 @@ void main(){
 type Engine = {
   canvas: HTMLCanvasElement;
   gl: WebGLRenderingContext;
+  /** WebGL emulated on the CPU, as on machines without a usable GPU. */
+  slow: boolean;
   at: (name: string) => WebGLUniformLocation | null;
 };
 let engine: Engine | null | undefined;
+/**
+ * Milliseconds for a small test draw. Browsers do not reliably say when WebGL runs on the CPU:
+ * there it takes 10 ms or more, on integrated graphics about 1 ms.
+ */
+function probe(canvas: HTMLCanvasElement, gl: WebGLRenderingContext, at: Engine['at']) {
+  canvas.width = canvas.height = 160;
+  gl.viewport(0, 0, 160, 160);
+  gl.uniform2f(at('uRes'), 160, 160);
+  gl.uniform1f(at('uScale'), 15);
+  let best = Infinity;
+  // The first draw also compiles the shader, so it does not count.
+  for (let i = 0; i < 3; i++) {
+    const from = performance.now();
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    if (i) best = Math.min(best, performance.now() - from);
+  }
+  return best;
+}
 function start(): Engine | null {
   const canvas = document.createElement('canvas');
+  // A canvas that refused one context can still give another.
   const gl = canvas.getContext('webgl', { antialias: false, preserveDrawingBuffer: true });
   if (!gl) return null;
   const program = gl.createProgram();
@@ -154,7 +176,8 @@ function start(): Engine | null {
   gl.bindAttribLocation(program, 0, 'a');
   gl.vertexAttribPointer(gl.getAttribLocation(program, 'a'), 2, gl.FLOAT, false, 0, 0);
   canvas.addEventListener('webglcontextlost', () => (engine = undefined));
-  return { canvas, gl, at: (name) => gl.getUniformLocation(program, name) };
+  const at = (name: string) => gl.getUniformLocation(program, name);
+  return { canvas, gl, at, slow: probe(canvas, gl, at) > 6 };
 }
 
 /** Returns false when WebGL is missing; the caller's flat skin colour then stays visible. */
@@ -163,8 +186,8 @@ export function drawSkin(target: HTMLCanvasElement, tone: string, scene: Scene):
   const width = target.clientWidth;
   const height = target.clientHeight;
   if (!engine || !width || !height) return false;
-  const { canvas, gl, at } = engine;
-  const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+  const { canvas, gl, at, slow } = engine;
+  const ratio = slow ? 0.4 : Math.min(window.devicePixelRatio || 1, 1.5);
   const w = Math.round(width * ratio);
   const h = Math.round(height * ratio);
   if (canvas.width !== w || canvas.height !== h) {
@@ -199,4 +222,54 @@ export function drawSkin(target: HTMLCanvasElement, tone: string, scene: Scene):
   }
   target.getContext('2d')?.drawImage(canvas, 0, 0);
   return true;
+}
+
+const waiting = new Set<() => void>();
+const watched = new Set<() => void>();
+function drain() {
+  const [draw] = waiting;
+  if (!draw) return;
+  waiting.delete(draw);
+  draw();
+  if (waiting.size) setTimeout(drain);
+}
+window.addEventListener('beforeprint', () => watched.forEach((draw) => draw()));
+
+/**
+ * Calls `draw` when the canvas is near the screen and again when its size changes.
+ * Canvases take turns, so a page full of skin never blocks a tap.
+ */
+export function whenSeen(canvas: HTMLCanvasElement, draw: () => void) {
+  let near = false;
+  let stale = true;
+  const ask = () => {
+    if (!near || !stale) return;
+    if (!waiting.size) setTimeout(drain);
+    waiting.add(run);
+  };
+  const run = () => {
+    stale = false;
+    draw();
+  };
+  const size = new ResizeObserver(() => {
+    stale = true;
+    ask();
+  });
+  const view = new IntersectionObserver(
+    (entries) => {
+      near = entries[entries.length - 1].isIntersecting;
+      if (near) ask();
+      else waiting.delete(run);
+    },
+    { rootMargin: '300px' },
+  );
+  size.observe(canvas);
+  view.observe(canvas);
+  watched.add(run);
+  return () => {
+    size.disconnect();
+    view.disconnect();
+    waiting.delete(run);
+    watched.delete(run);
+  };
 }
