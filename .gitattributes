@@ -1,0 +1,2 @@
+# Prettier and CI expect LF on every system.
+* text=auto eol=lf
