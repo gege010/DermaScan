@@ -2,16 +2,8 @@ import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import report from '../../../content/model-report.json';
 
+const { current, original } = report;
 const NAMES: Record<string, string> = {
-  acne: 'Jerawat',
-  dry: 'Kulit kering',
-  oily: 'Kulit berminyak',
-  normal: 'Tanpa kelainan',
-  combination: 'Kulit kombinasi',
-  hyperpigmentation: 'Hiperpigmentasi',
-  Nail_psoriasis: 'Psoriasis kuku',
-  'SJS-TEN': 'Reaksi obat berat',
-  Vitiligo: 'Vitiligo',
   akiec: 'Keratosis aktinik',
   bcc: 'Karsinoma sel basal',
   bkl: 'Keratosis jinak',
@@ -22,37 +14,37 @@ const NAMES: Record<string, string> = {
 };
 const percent = (n: number) => `${Math.round(n * 100)}%`;
 const number = (n: number) => n.toLocaleString('id-ID');
+const range = ([low, high]: number[]) => `${percent(low)} sampai ${percent(high)}`;
 
-function Recall({ domain, title }: { domain: string; title: string }) {
-  const rows = report.classes
-    .filter((c) => c.domain === domain)
-    .sort((a, b) => b.recall - a.recall);
+function Recall() {
   return (
     <div className="recall">
       <table>
-        <caption>{title}</caption>
+        <caption>Hasil pada {number(current.test_images)} foto uji resmi</caption>
         <thead>
           <tr>
             <th scope="col">Label</th>
             <th scope="col">Dikenali dengan benar</th>
-            <th scope="col">Foto asli</th>
-            <th scope="col">Kembar di data latih</th>
+            <th scope="col">Rentang wajar</th>
+            <th scope="col">Foto uji</th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((c) => (
-            <tr key={c.code}>
-              <th scope="row">{NAMES[c.code]}</th>
-              <td>
-                <span className="bar" aria-hidden="true">
-                  <i style={{ width: percent(c.recall) }} />
-                </span>
-                {percent(c.recall)}
-              </td>
-              <td>{number(c.originals)}</td>
-              <td>{percent(c.leaked / c.test_images)}</td>
-            </tr>
-          ))}
+          {[...current.classes]
+            .sort((x, y) => y.recall - x.recall)
+            .map((c) => (
+              <tr key={c.code}>
+                <th scope="row">{NAMES[c.code]}</th>
+                <td>
+                  <span className="bar" aria-hidden="true">
+                    <i style={{ width: percent(c.recall) }} />
+                  </span>
+                  {percent(c.recall)}
+                </td>
+                <td>{range(c.ci95)}</td>
+                <td>{number(c.test_images)}</td>
+              </tr>
+            ))}
         </tbody>
       </table>
     </div>
@@ -85,8 +77,7 @@ export default function Method() {
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [hash]);
-  const acne = report.classes.find((c) => c.code === 'acne')!;
-  const melanoma = report.classes.find((c) => c.code === 'mel')!;
+  const { review } = current;
   return (
     <div className="container page method">
       <div className="page-head">
@@ -109,8 +100,9 @@ export default function Method() {
           <dt>Fotomu</dt>
           <Route trip={true} />
           <dd>
-            Dikirim hanya setelah kamu setuju, diproses di memori, lalu dibuang. Tidak diteruskan ke
-            layanan AI lain. Hasil foto bisa menaikkan saran, tetapi tidak pernah menurunkannya.
+            Diperiksa di perangkatmu. Foto baru dikirim bila model riset aktif, fotonya dari
+            dermatoskop, dan kamu setuju. Setelah diproses di memori, foto dibuang. Hasilnya bisa
+            menaikkan saran, tetapi tidak pernah menurunkannya.
           </dd>
         </div>
         <div>
@@ -127,42 +119,42 @@ export default function Method() {
         <h2>Seberapa jauh modelnya bisa dipercaya?</h2>
         <div className="prose">
           <p>
-            Model risetnya adalah {report.architecture} yang dilatih pada 16 label. Laporan awalnya
-            mencatat akurasi {percent(report.accuracy)} dari {number(report.test_images)} foto uji.
-            Angka itu terlalu bagus, dan inilah sebabnya.
+            Model risetnya adalah {current.architecture} yang mengenali tujuh jenis lesi pada foto
+            dermatoskop. Model ini dilatih dengan dataset HAM10000 dan diuji sekali pada{' '}
+            {number(current.test_images)} foto uji resmi, yang hampir semuanya dari lesi baru.
+            Rata-rata {percent(current.balanced_accuracy.value)} foto tiap label dikenali dengan
+            benar.
           </p>
           <p>
             <strong>
-              {percent(report.clinical_leak)} foto uji dari kamera biasa punya kembaran di data
-              latih.
+              Dari 100 melanoma, sekitar {Math.round(review.melanoma_sensitivity.value * 100)}{' '}
+              ditandai untuk diperiksa dokter, dan sisanya terlewat.
             </strong>{' '}
-            Dataset aslinya sudah berisi salinan yang dipotong, dibalik, atau diubah warnanya
-            sebelum dibagi. Label jerawat, misalnya, terdiri dari {number(acne.files)} file, tetapi
-            hanya {acne.originals} foto asli. Untuk foto dermatoskop,{' '}
-            {percent(report.dermoscopy_leak)} foto uji berasal dari lesi yang juga ada di data
-            latih.
-          </p>
-          <p>
-            <strong>
-              Bahkan dengan bantuan itu, model hanya mengenali {percent(melanoma.recall)} melanoma.
-            </strong>{' '}
-            Karena itu model ini mati secara bawaan, dan keluhan tahi lalat yang berubah selalu
-            diarahkan ke dokter tanpa memakai foto.
+            Sebagai gantinya, {percent(1 - review.specificity.value)} lesi jinak ikut ditandai.
+            Karena masih ada yang terlewat, model ini mati secara bawaan, dan keluhan tahi lalat
+            yang berubah selalu diarahkan ke dokter tanpa memakai foto.
           </p>
         </div>
-        <Recall domain="dermoscopy" title="Foto dermatoskop" />
-        <Recall domain="clinical" title="Foto kamera biasa" />
-        <p className="hint">
-          Makin tinggi kolom “Kembar di data latih”, makin tidak bisa dipercaya persentase di
-          sebelahnya.
-        </p>
+        <Recall />
+        <div className="prose">
+          <h3>Versi pertama terlihat lebih bagus, tetapi angkanya keliru</h3>
+          <p>
+            Model lama mencatat akurasi {percent(original.accuracy)} untuk 16 label. Ternyata{' '}
+            {percent(original.clinical_leak)} foto uji dari kamera biasa dan{' '}
+            {percent(original.dermoscopy_leak)} foto uji dermatoskop punya kembaran di data latih,
+            jadi model itu sebagian hanya mengingat. Model lama sudah dihapus. Model baru dilatih
+            dengan semua foto dari satu lesi selalu berada di sisi yang sama.
+          </p>
+        </div>
       </section>
       <section className="prose">
         <h2>Yang belum dilakukan</h2>
         <p>
-          Aturan saran dan isi panduan disusun dari sumber publik, dan belum ditinjau dokter. Model
-          belum diuji pada pasien nyata, pada beragam warna kulit, atau pada beragam kamera. Semua
-          itu wajib dilakukan sebelum DermaScan dipakai sebagai layanan medis.
+          Aturan saran dan isi panduan disusun dari sumber publik, dan belum ditinjau dokter. Foto
+          latih berasal dari Austria dan Australia, jadi hasilnya pada kulit orang Indonesia belum
+          diketahui. Foto telapak dan kuku juga hampir tidak ada, padahal melanoma pada orang Asia
+          sering muncul di sana. Semua itu perlu diuji sebelum DermaScan dipakai sebagai layanan
+          medis.
         </p>
         <div className="actions">
           <Link className="button" to="/periksa">

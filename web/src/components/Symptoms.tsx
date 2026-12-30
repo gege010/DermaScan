@@ -12,6 +12,7 @@ const KIND: Record<string, string> = {
   discoloration: 'dark',
   nails: 'pits',
   changing_mole: 'mole',
+  acral: 'streak',
   nonhealing: 'wound',
 };
 /** Every complaint is shown on skin, so it can be recognised before it is read. */

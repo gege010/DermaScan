@@ -19,9 +19,10 @@ test('danger signs win over every other answer', () => {
   expect(level({ danger: ['infection', 'breathing'] })).toBe('urgent');
 });
 
-test('changing moles and wounds that do not heal go to a dermatologist', () => {
+test('changing moles, dark acral marks and wounds that do not heal go to a dermatologist', () => {
   expect(level({ symptoms: ['changing_mole'], severity: 0 })).toBe('review');
   expect(level({ symptoms: ['itch', 'nonhealing'], severity: 0 })).toBe('review');
+  expect(level({ symptoms: ['nails', 'acral'], severity: 0 })).toBe('review');
 });
 
 test('duration, severity and hard-to-judge symptoms lead to a consultation', () => {

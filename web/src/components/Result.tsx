@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { guideFor, guidesForSymptoms } from '../guides';
-import type { PhotoResult } from '../photo';
+import report from '../../../content/model-report.json';
+import type { Check, PhotoResult } from '../photo';
 import type { Answers, Guidance } from '../triage';
 import { Choice } from './Controls';
 import Icon from './Icon';
@@ -10,6 +11,7 @@ import Story from './Story';
 
 export type PhotoState =
   | { state: 'none' }
+  | { state: 'local'; checks: Check[] }
   | { state: 'loading' }
   | { state: 'error'; message: string }
   | { state: 'done'; result: PhotoResult };
@@ -21,6 +23,9 @@ const LEVELS = {
   today: 'Hari ini',
   urgent: 'IGD',
 } as const;
+
+/** Melanomas in the test set that would not have been sent to a dermatologist. */
+const missed = Math.round(100 * (1 - report.current.review.melanoma_sensitivity.value));
 
 const ICONS = { do: 'check', avoid: 'close', watch: 'schedule' } as const;
 function List({
@@ -78,6 +83,7 @@ function Photo({
   const [overlay, setOverlay] = useState(true);
   if (photo.state === 'none') return null;
   const result = photo.state === 'done' ? photo.result : null;
+  const unclear = photo.state === 'local' ? photo.checks.filter((c) => !c.ok) : [];
   const guide = result?.candidates[0] && guideFor(result.candidates[0].code);
   return (
     <section
@@ -105,6 +111,27 @@ function Photo({
       )}
       <div role={photo.state === 'error' ? 'alert' : 'status'}>
         <h2 id="photo-title">Hasil foto</h2>
+        {photo.state === 'local' && !unclear.length && (
+          <p>
+            Fotonya cukup terang dan tajam untuk ditunjukkan ke dokter. Foto hanya diperiksa di
+            perangkatmu dan tidak dikirim ke mana pun.
+          </p>
+        )}
+        {unclear.length > 0 && (
+          <>
+            <p>Foto ini belum cukup jelas untuk ditunjukkan ke dokter.</p>
+            <ul>
+              {unclear.map((c) => (
+                <li key={c.id}>
+                  {c.label}: {c.fix.toLowerCase()}
+                </li>
+              ))}
+            </ul>
+            <button type="button" className="button tonal" onClick={onReplace}>
+              Ganti foto
+            </button>
+          </>
+        )}
         {photo.state === 'loading' && <p>Memeriksa foto. Saran di atas sudah bisa kamu ikuti.</p>}
         {photo.state === 'error' && (
           <>
@@ -155,8 +182,8 @@ function Photo({
             </ol>
             <p className="caution">
               <strong>Ini bukan diagnosis.</strong> Angka di atas adalah skor kemiripan, bukan
-              peluang kamu mengalami kondisi tersebut. Model ini melewatkan sekitar dua dari tiga
-              melanoma saat diuji. <Link to="/cara-kerja#model">Lihat batas modelnya</Link>
+              peluang kamu mengalami kondisi tersebut. Saat diuji, model ini tidak menandai {missed}{' '}
+              dari 100 melanoma. <Link to="/cara-kerja#model">Lihat batas modelnya</Link>
             </p>
             {guide && (
               <p>
