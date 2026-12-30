@@ -1,10 +1,10 @@
-# DermaScan
+<img src="docs/brand/lockup.svg" alt="DermaScan" width="280">
 
 [![Verify DermaScan](https://github.com/gege010/DermaScan/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/gege010/DermaScan/actions/workflows/ci.yml)
 
 DermaScan helps Indonesian-speaking adults decide what to do about a skin problem: care for it at home, plan a visit, or get help now.
 
-![DermaScan home page with a dermatoscope lens over illustrated skin](docs/images/home.jpg)
+![DermaScan home page: the logo as a window onto illustrated skin, with a lens over a mole](docs/images/home.jpg)
 
 > DermaScan is an education and research project. It does not diagnose, and neither its advice nor its model has been reviewed by a clinician.
 
@@ -75,6 +75,7 @@ The browser tests cover every flow on desktop and phone sizes, upload failures, 
 | Part | Technology |
 | --- | --- |
 | Web app | React 19, TypeScript, Vite, WebGL for the skin |
+| Design | Material Design 3 with its own colour, type, shape and logo |
 | API | FastAPI, Pillow, optional TensorFlow |
 | Delivery | Docker Compose, nginx, GitHub Actions |
 
