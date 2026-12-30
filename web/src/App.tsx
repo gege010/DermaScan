@@ -52,7 +52,7 @@ function Shell() {
             </NavLink>
           ))}
         </nav>
-        <a className="sos" href="tel:119" aria-label="Darurat, hubungi 119">
+        <a className="sos" href="tel:119" aria-label="Darurat 119, telepon sekarang">
           <Icon name="emergency" />
           <span>
             <span className="sos-word">Darurat </span>119
