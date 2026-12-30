@@ -47,18 +47,18 @@ An EfficientNetB0 fine-tuned on [HAM10000](https://doi.org/10.1038/sdata.2018.16
 | Measure | Result | 95% interval |
 | --- | --- | --- |
 | Melanomas flagged for a dermatologist | **95.3%** | 91.8% to 98.2% |
-| Harmless lesions not flagged | **66.0%** | 63.2% to 68.3% |
-| Melanoma against everything else (AUC) | **0.926** | 0.907 to 0.943 |
-| Balanced accuracy over 7 lesion types | **65.7%** | 61.6% to 70.0% |
+| Harmless lesions not flagged | **64.6%** | 62.0% to 66.9% |
+| Melanoma against everything else (AUC) | **0.923** | 0.905 to 0.941 |
+| Balanced accuracy over 7 lesion types | **64.6%** | 60.3% to 68.9% |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/recall-dark.svg">
-  <img src="docs/images/recall.svg" alt="Share of each lesion type recognised, with 95% intervals. Common moles are recognised most often and vascular lesions least often" width="600">
+  <img src="docs/images/recall.svg" alt="Share of each lesion type recognised, with 95% intervals. Common moles are recognised most often and actinic keratoses least often" width="600">
 </picture>
 
 **What it cannot do yet.** About 5 of 100 melanomas are still missed. The model only knows dermatoscope photos, and those came from Austria and Australia, so its performance on Indonesian skin is unknown. That is why it is off by default, and why the app shows these numbers to its users.
 
-The test set was checked too. Four of its photos show a lesion from the training photos, and leaving them out changes no figure in the table by more than 0.2 points. The [model card](docs/MODEL_CARD.md) has the full results.
+The test set was checked too. Four of its photos show a lesion from the training photos, and leaving them out lowers balanced accuracy by 0.2 points and does not change the share of melanomas flagged. The [model card](docs/MODEL_CARD.md) has the full results.
 
 ## The app
 
@@ -89,6 +89,21 @@ docker compose up --build --wait
 ```
 
 Open http://127.0.0.1:8080. The research model stays off, and everything else works.
+
+<details>
+<summary><strong>Turn the research model on</strong></summary>
+
+Download the two files of the [model-v1 release](https://github.com/gege010/DermaScan/releases/tag/model-v1) into `models/`, then start the app with the model on:
+
+```sh
+curl -L -o models/dermoscopy.onnx https://github.com/gege010/DermaScan/releases/download/model-v1/dermoscopy.onnx
+curl -L -o models/dermoscopy.json https://github.com/gege010/DermaScan/releases/download/model-v1/dermoscopy.json
+ENABLE_MODEL=true docker compose up --build --wait
+```
+
+The model is for research and noncommercial use, and only for dermatoscope photos.
+
+</details>
 
 <details>
 <summary><strong>Train the model yourself</strong></summary>
