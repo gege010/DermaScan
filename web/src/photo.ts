@@ -9,6 +9,8 @@ export type PhotoResult = {
   needs_review: boolean;
   attention: number[][] | null;
 };
+/** What the server could do with a photo. Off unless the operator turned the model on. */
+export type Model = { available: boolean; domain: string | null };
 export type Check = { id: string; label: string; ok: boolean; fix: string };
 
 export function fileProblem(file: File): string | null {
@@ -105,6 +107,18 @@ function valid(data: PhotoResult | null): data is PhotoResult {
     (data.attention === null ||
       (Array.isArray(data.attention) && data.attention.every((row) => Array.isArray(row))))
   );
+}
+
+const OFF: Model = { available: false, domain: null };
+/** Asked before the photo step offers an upload. No answer counts as no model. */
+export async function modelInfo(): Promise<Model> {
+  try {
+    const response = await fetch('/api/v1/model', { signal: AbortSignal.timeout(5000) });
+    const data = response.ok ? await response.json() : null;
+    return data?.available === true && typeof data.domain === 'string' ? data : OFF;
+  } catch {
+    return OFF;
+  }
 }
 
 export async function sendPhoto(file: File, kind: string, signal: AbortSignal) {
