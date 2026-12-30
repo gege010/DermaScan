@@ -87,9 +87,9 @@ test('README pictures', async ({ browser }) => {
   await expect(check.getByRole('heading', { level: 1 })).toHaveText(/dokter kulit/);
   await shoot(check, 'advice');
 
-  const journal = await open(browser, '/jurnal');
-  await scrollTo(journal, 'Riwayat');
-  await shoot(journal, 'journal');
+  await shoot(await open(browser, '/jurnal'), 'journal');
+
+  await shoot(await open(browser, '/panduan/dark-acral'), 'guide');
 
   const method = await open(browser, '/cara-kerja');
   await scrollTo(method, 'Seberapa jauh modelnya bisa dipercaya?');
