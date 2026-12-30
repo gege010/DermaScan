@@ -9,8 +9,8 @@ import type { PhotoState } from '../components/Result';
 import Story from '../components/Story';
 import { SymptomPicker } from '../components/Symptoms';
 import { LevelSlider } from '../components/ui';
-import { fileProblem, inspect, sendPhoto } from '../photo';
-import type { Check as Quality } from '../photo';
+import { fileProblem, inspect, modelInfo, sendPhoto } from '../photo';
+import type { Model, Check as Quality } from '../photo';
 import { emptyDraft, useSession } from '../session';
 import type { Draft } from '../session';
 import {
@@ -35,6 +35,7 @@ export default function Check() {
   const [preview, setPreview] = useState('');
   const [quality, setQuality] = useState<Quality[] | null>(null);
   const [photo, setPhoto] = useState<PhotoState>({ state: 'none' });
+  const [model, setModel] = useState<Model>();
   const [over, setOver] = useState(false);
   const request = useRef<AbortController | null>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -60,6 +61,17 @@ export default function Check() {
       setDraft((d) => ({ ...d, symptoms: [...new Set([...d.symptoms, symptom])] }));
     setParams({}, { replace: true });
   }, [params, setParams, setDraft]);
+
+  useEffect(() => {
+    if (step !== '3') return;
+    let current = true;
+    void modelInfo().then((found) => current && setModel(found));
+    return () => {
+      current = false;
+    };
+  }, [step]);
+  // Without a model that knows this kind of photo, uploading it would gain nothing.
+  const uploads = !!model?.available && draft.imageKind === model.domain;
 
   const first = useRef(true);
   useEffect(() => {
@@ -150,9 +162,13 @@ export default function Check() {
       if (Object.keys(missing).length) return fail(missing);
       return go(skipsPhoto ? 'hasil' : '3');
     }
-    if (draft.file && !draft.consent)
-      return fail({ consent: 'Centang persetujuan ini, atau hapus foto untuk lanjut tanpa foto.' });
-    if (draft.file) void upload();
+    if (draft.file && uploads) {
+      if (!draft.consent)
+        return fail({
+          consent: 'Centang persetujuan ini, atau hapus foto untuk lanjut tanpa foto.',
+        });
+      void upload();
+    } else if (draft.file && quality) setPhoto({ state: 'local', checks: quality });
     go('hasil');
   }
 
@@ -314,8 +330,8 @@ export default function Check() {
         {step === '3' && (
           <Step title="Tambahkan foto bila mau">
             <p className="lead">
-              Saran tetap muncul tanpa foto. Dengan foto, kualitas gambarnya diperiksa dan, bila
-              model riset aktif, polanya dibandingkan dengan dataset.
+              Saran tetap muncul tanpa foto. Cahaya, ketajaman, dan ukurannya diperiksa di
+              perangkatmu, supaya foto itu berguna saat ditunjukkan ke dokter.
             </p>
             <div data-error={errors.photo ? '' : undefined}>
               <div
@@ -393,7 +409,10 @@ export default function Check() {
               </div>
               <Problem text={errors.photo} />
             </div>
-            {draft.file && (
+            {draft.file && model && !model.available && (
+              <p className="hint">Foto ini tidak dikirim ke mana pun.</p>
+            )}
+            {draft.file && model?.available && (
               <>
                 <fieldset>
                   <legend>Diambil dengan apa?</legend>
@@ -416,21 +435,27 @@ export default function Check() {
                     ))}
                   </Segments>
                 </fieldset>
-                <div data-error={errors.consent ? '' : undefined}>
-                  <Choice
-                    className="consent"
-                    checked={draft.consent}
-                    invalid={!!errors.consent}
-                    onChange={() => change({ consent: !draft.consent })}
-                  >
-                    Saya setuju foto ini dikirim ke server DermaScan untuk diperiksa. Foto tidak
-                    disimpan, dan jawaban saya tidak ikut dikirim.
-                  </Choice>
-                  <p className="consent-link">
-                    <Link to="/cara-kerja">Ke mana data kamu pergi</Link>
+                {uploads ? (
+                  <div data-error={errors.consent ? '' : undefined}>
+                    <Choice
+                      className="consent"
+                      checked={draft.consent}
+                      invalid={!!errors.consent}
+                      onChange={() => change({ consent: !draft.consent })}
+                    >
+                      Saya setuju foto ini dikirim ke server DermaScan untuk diperiksa. Foto tidak
+                      disimpan, dan jawaban saya tidak ikut dikirim.
+                    </Choice>
+                    <p className="consent-link">
+                      <Link to="/cara-kerja">Ke mana data kamu pergi</Link>
+                    </p>
+                    <Problem text={errors.consent} />
+                  </div>
+                ) : (
+                  <p className="hint">
+                    Model riset hanya mengenali foto dermatoskop, jadi foto ini tidak dikirim.
                   </p>
-                  <Problem text={errors.consent} />
-                </div>
+                )}
               </>
             )}
           </Step>
@@ -442,7 +467,11 @@ export default function Check() {
               Kembali
             </button>
           )}
-          <button className="button" type="submit">
+          <button
+            className="button"
+            type="submit"
+            disabled={step === '3' && !!draft.file && !(model && quality)}
+          >
             {step === '1'
               ? draft.danger.length
                 ? 'Lihat langkah lengkap'
@@ -451,9 +480,11 @@ export default function Check() {
                 ? skipsPhoto
                   ? 'Lihat saran'
                   : 'Lanjut ke foto'
-                : draft.file
-                  ? 'Kirim foto dan lihat saran'
-                  : 'Lihat saran tanpa foto'}
+                : !draft.file
+                  ? 'Lihat saran tanpa foto'
+                  : uploads
+                    ? 'Kirim foto dan lihat saran'
+                    : 'Lihat saran'}
           </button>
         </div>
       </form>
