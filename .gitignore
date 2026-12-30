@@ -27,14 +27,15 @@ data/
 
 # Model weights (besar, di-mount via Docker volume atau didownload saat deployment)
 models/*.keras
+models/*.onnx
 models/*.h5
 models/*.hdf5
 *.keras
 *.h5
 *.tfrecord
 
-# Training output artifacts — di-generate oleh src/train.py, tidak perlu di-commit
-# Jalankan python src/train.py untuk men-generate kembali file-file ini
+# Training output artifacts — di-generate oleh training/, tidak perlu di-commit
+# Jalankan python -m training.train untuk men-generate kembali file-file ini
 models/*.json
 models/*.png
 

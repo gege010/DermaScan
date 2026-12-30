@@ -54,8 +54,14 @@ async function toPhoto(page: Page) {
   await describeItch(page);
   await next(page, 'Lanjut ke foto');
 }
+async function modelOn(page: Page) {
+  await page.route('**/api/v1/model', (route) =>
+    route.fulfill({ json: { available: true, domain: 'dermoscopy' } }),
+  );
+}
 async function addPhoto(page: Page) {
   await page.locator('#photo').setInputFiles(PHOTO);
+  await page.getByLabel('Dermatoskop').check();
   await page.getByRole('checkbox').last().check();
 }
 const title = (page: Page) => page.getByRole('heading', { level: 1 });
@@ -151,7 +157,34 @@ test('a changing mole skips the photo step', async ({ page }) => {
   await expect(title(page)).toHaveText('Buat janji dengan dokter kulit');
 });
 
+test('without a model the photo stays on the device', async ({ page }) => {
+  const sent: string[] = [];
+  page.on('request', (r) => r.method() === 'POST' && sent.push(r.url()));
+  await page.route('**/api/v1/model', (route) => route.abort());
+  await toPhoto(page);
+  await page.locator('#photo').setInputFiles(PHOTO);
+  await expect(page.getByText('Foto ini tidak dikirim ke mana pun.')).toBeVisible();
+  await expect(page.getByText('Saya setuju')).toHaveCount(0);
+  await next(page, 'Lihat saran');
+  await expect(page.getByRole('heading', { name: 'Hasil foto' })).toBeVisible();
+  await expect(page.getByText('hanya diperiksa di perangkatmu')).toBeVisible();
+  expect(sent).toEqual([]);
+});
+
+test('an ordinary camera photo is not sent to the dermoscopy model', async ({ page }) => {
+  const sent: string[] = [];
+  page.on('request', (r) => r.method() === 'POST' && sent.push(r.url()));
+  await modelOn(page);
+  await toPhoto(page);
+  await page.locator('#photo').setInputFiles(PHOTO);
+  await expect(page.getByText('hanya mengenali foto dermatoskop')).toBeVisible();
+  await next(page, 'Lihat saran');
+  await expect(page.getByRole('heading', { name: 'Hasil foto' })).toBeVisible();
+  expect(sent).toEqual([]);
+});
+
 test('photo needs consent, and only the photo is sent', async ({ page }) => {
+  await modelOn(page);
   let body = '';
   await page.route('**/api/v1/photo', async (route) => {
     body = route.request().postDataBuffer()!.toString('latin1');
@@ -160,6 +193,7 @@ test('photo needs consent, and only the photo is sent', async ({ page }) => {
   await toPhoto(page);
   await page.locator('#photo').setInputFiles(PHOTO);
   await expect(page.getByLabel('Pemeriksaan foto')).toContainText('Ketajaman');
+  await page.getByLabel('Dermatoskop').check();
   await next(page, /^Kirim foto/);
   await expect(page.getByText('Centang persetujuan ini')).toBeVisible();
   await page.getByRole('checkbox').last().check();
@@ -176,6 +210,7 @@ test('photo needs consent, and only the photo is sent', async ({ page }) => {
 });
 
 test('a failed upload keeps the advice and can be retried', async ({ page }) => {
+  await modelOn(page);
   const replies = [
     { status: 503, json: { detail: 'Layanan foto sedang penuh. Coba lagi sebentar.' } },
     { status: 200, json: { status: 'matched' } },
@@ -194,6 +229,7 @@ test('a failed upload keeps the advice and can be retried', async ({ page }) => 
 });
 
 test('unclear and unusable photos ask for another one', async ({ page }) => {
+  await modelOn(page);
   await page.route('**/api/v1/photo', (route) =>
     route.fulfill({
       json: {
@@ -233,7 +269,7 @@ test('the example makes no API request', async ({ page }) => {
 
 test('guides can be searched, filtered and opened', async ({ page }) => {
   await page.goto('/panduan');
-  await expect(page.locator('.guide-grid li')).toHaveCount(13);
+  await expect(page.locator('.guide-grid li')).toHaveCount(14);
   await page.getByLabel('Cari panduan').fill('jerawat komedo');
   await expect(page.locator('.guide-grid li')).toHaveCount(1);
   await page.locator('.guide-grid a').first().click();
@@ -324,10 +360,10 @@ test('old addresses and unknown pages lead somewhere useful', async ({ page }) =
   await expect(title(page)).toHaveText('Halaman ini tidak ada');
 });
 
-test('how it works shows the leakage next to the accuracy', async ({ page }) => {
+test('how it works shows the misses and the old leak', async ({ page }) => {
   await page.goto('/cara-kerja#model');
   await expect(page.locator('#model')).toBeInViewport();
-  await expect(page.getByRole('row', { name: /Melanoma/ })).toContainText('34%');
+  await expect(page.getByRole('row', { name: /Melanoma/ })).toContainText(/\d+% sampai \d+%/);
   await expect(page.getByText('94% foto uji dari kamera biasa')).toBeVisible();
 });
 
@@ -355,6 +391,7 @@ for (const route of PAGES)
   });
 
 test('every step of the check is accessible', async ({ page }) => {
+  await modelOn(page);
   await page.route('**/api/v1/photo', (route) => route.fulfill({ json: matched }));
   const scan = async () =>
     expect(

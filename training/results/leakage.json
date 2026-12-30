@@ -1,0 +1,71 @@
+{
+  "repeats": 5,
+  "test_share": 0.2,
+  "models": {
+    "nearest_photo": {
+      "random": {
+        "balanced_accuracy": {
+          "mean": 0.4668,
+          "sd": 0.0279
+        },
+        "melanoma_recall": {
+          "mean": 0.461,
+          "sd": 0.0301
+        }
+      },
+      "by_lesion": {
+        "balanced_accuracy": {
+          "mean": 0.3239,
+          "sd": 0.0142
+        },
+        "melanoma_recall": {
+          "mean": 0.297,
+          "sd": 0.0307
+        }
+      },
+      "new_lesions": {
+        "balanced_accuracy": {
+          "mean": 0.3215,
+          "sd": 0.0153
+        },
+        "melanoma_recall": {
+          "mean": 0.2632,
+          "sd": 0.0117
+        }
+      }
+    },
+    "logistic_regression": {
+      "random": {
+        "balanced_accuracy": {
+          "mean": 0.6827,
+          "sd": 0.0219
+        },
+        "melanoma_recall": {
+          "mean": 0.6045,
+          "sd": 0.0405
+        }
+      },
+      "by_lesion": {
+        "balanced_accuracy": {
+          "mean": 0.6088,
+          "sd": 0.022
+        },
+        "melanoma_recall": {
+          "mean": 0.4948,
+          "sd": 0.0618
+        }
+      },
+      "new_lesions": {
+        "balanced_accuracy": {
+          "mean": 0.558,
+          "sd": 0.0116
+        },
+        "melanoma_recall": {
+          "mean": 0.5064,
+          "sd": 0.0135
+        }
+      }
+    }
+  },
+  "random_split_twins": 0.3724
+}

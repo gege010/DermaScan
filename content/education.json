@@ -7,10 +7,7 @@
     "minutes": 2,
     "skin": "normal",
     "symptoms": [],
-    "labels": [
-      "normal",
-      "combination"
-    ],
+    "labels": [],
     "source": {
       "title": "American Academy of Dermatology",
       "url": "https://www.aad.org/public/everyday-care/skin-care-basics/care/skin-care-budget"
@@ -68,9 +65,7 @@
     "symptoms": [
       "dryness"
     ],
-    "labels": [
-      "dry"
-    ],
+    "labels": [],
     "source": {
       "title": "NHS",
       "url": "https://www.nhs.uk/tests-and-treatments/emollients/"
@@ -130,9 +125,7 @@
     "symptoms": [
       "breakouts"
     ],
-    "labels": [
-      "acne"
-    ],
+    "labels": [],
     "source": {
       "title": "NHS",
       "url": "https://www.nhs.uk/conditions/acne/"
@@ -160,9 +153,7 @@
     "minutes": 2,
     "skin": "pores",
     "symptoms": [],
-    "labels": [
-      "oily"
-    ],
+    "labels": [],
     "source": {
       "title": "American Academy of Dermatology",
       "url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/oily-skin"
@@ -254,9 +245,7 @@
     "symptoms": [
       "discoloration"
     ],
-    "labels": [
-      "hyperpigmentation"
-    ],
+    "labels": [],
     "source": {
       "title": "DermNet",
       "url": "https://dermnetnz.org/topics/postinflammatory-hyperpigmentation"
@@ -286,9 +275,7 @@
     "symptoms": [
       "discoloration"
     ],
-    "labels": [
-      "Vitiligo"
-    ],
+    "labels": [],
     "source": {
       "title": "NHS",
       "url": "https://www.nhs.uk/conditions/vitiligo/"
@@ -318,9 +305,7 @@
     "symptoms": [
       "nails"
     ],
-    "labels": [
-      "Nail_psoriasis"
-    ],
+    "labels": [],
     "source": {
       "title": "DermNet",
       "url": "https://dermnetnz.org/topics/nail-psoriasis"
@@ -380,6 +365,36 @@
     ]
   },
   {
+    "id": "dark-acral",
+    "category": "Kapan ke dokter",
+    "title": "Bercak gelap di telapak atau kuku",
+    "excerpt": "Melanoma juga bisa muncul di telapak dan bawah kuku, tempat yang jarang diperiksa.",
+    "minutes": 2,
+    "skin": "streak",
+    "symptoms": [
+      "acral"
+    ],
+    "labels": [],
+    "source": {
+      "title": "DermNet",
+      "url": "https://dermnetnz.org/topics/acral-lentiginous-melanoma"
+    },
+    "sections": [
+      {
+        "title": "Mengapa perlu diperhatikan",
+        "body": "Sebagian melanoma tumbuh di telapak tangan, telapak kaki, atau bawah kuku, bukan di bagian yang sering terkena matahari. Letaknya sulit dipantau, sehingga sering baru ditemukan saat sudah lanjut."
+      },
+      {
+        "title": "Seperti apa bentuknya",
+        "body": "Awalnya bisa berupa bercak cokelat muda sampai gelap yang mengikuti garis telapak, atau garis cokelat atau hitam memanjang pada satu kuku. Kadang warnanya tidak gelap dan mirip kutil atau kapalan."
+      },
+      {
+        "title": "Kapan ke dokter",
+        "body": "Periksakan bercak baru di telapak yang melebar atau berubah warna, garis gelap baru pada kuku, warna yang meluas ke kulit di sekitar kuku, atau luka di sana yang tidak sembuh. Banyak penyebabnya tidak berbahaya, tetapi hanya pemeriksaan langsung yang bisa memastikannya."
+      }
+    ]
+  },
+  {
     "id": "serious-rash",
     "category": "Kapan ke dokter",
     "title": "Tanda kulit yang butuh pertolongan segera",
@@ -388,13 +403,12 @@
     "skin": "blisters",
     "symptoms": [
       "blisters_fever",
+      "drug_rash",
       "breathing",
       "nonblanching",
       "infection"
     ],
-    "labels": [
-      "SJS-TEN"
-    ],
+    "labels": [],
     "source": {
       "title": "NHS",
       "url": "https://www.nhs.uk/conditions/stevens-johnson-syndrome/"
@@ -402,7 +416,7 @@
     "sections": [
       {
         "title": "Pergi ke IGD sekarang",
-        "body": "Kulit melepuh atau mengelupas disertai demam atau luka di mulut dan mata. Bibir, lidah, atau tenggorokan membengkak, atau sulit bernapas. Ruam gelap yang tidak memudar saat ditekan gelas pada orang yang tampak sakit berat."
+        "body": "Kulit melepuh atau mengelupas disertai demam atau luka di mulut dan mata. Ruam yang menyebar di badan setelah minum obat baru. Bibir, lidah, atau tenggorokan membengkak, atau sulit bernapas. Ruam gelap yang tidak memudar saat ditekan gelas pada orang yang tampak sakit berat."
       },
       {
         "title": "Periksakan hari ini",

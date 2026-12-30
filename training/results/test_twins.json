@@ -1,0 +1,27 @@
+{
+ "minimum_matches": 12,
+ "known_pairs_found": 0.82,
+ "other_lesions_matched": 0.0033,
+ "twins": [
+  {
+   "test": "ISIC_0035709",
+   "train": "ISIC_0033375",
+   "matches": 61
+  },
+  {
+   "test": "ISIC_0034770",
+   "train": "ISIC_0026280",
+   "matches": 39
+  },
+  {
+   "test": "ISIC_0035064",
+   "train": "ISIC_0025373",
+   "matches": 39
+  },
+  {
+   "test": "ISIC_0034980",
+   "train": "ISIC_0027202",
+   "matches": 29
+  }
+ ]
+}
