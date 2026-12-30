@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import { Plus } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import BodyMap from '../components/BodyMap';
 import { Choice, Segments } from '../components/Controls';
+import Icon from '../components/Icon';
 import Result from '../components/Result';
 import type { PhotoState } from '../components/Result';
 import Story from '../components/Story';
@@ -191,12 +191,12 @@ export default function Check() {
               Catat di jurnal
             </button>
           )}
-          <button type="button" className="button quiet" onClick={() => go(urgentPath ? '1' : '2')}>
+          <button type="button" className="button tonal" onClick={() => go(urgentPath ? '1' : '2')}>
             Ubah jawaban
           </button>
           <button
             type="button"
-            className="link-button"
+            className="button text"
             onClick={() => {
               change(emptyDraft);
               go('1');
@@ -256,8 +256,11 @@ export default function Check() {
             </fieldset>
             {draft.danger.length > 0 && (
               <div className="alarm" role="alert">
-                <strong>{assess({ ...draft, symptoms: [] }).title}.</strong>{' '}
-                {assess({ ...draft, symptoms: [] }).summary}
+                <Icon name="emergency" />
+                <p>
+                  <strong>{assess({ ...draft, symptoms: [] }).title}.</strong>{' '}
+                  {assess({ ...draft, symptoms: [] }).summary}
+                </p>
               </div>
             )}
           </Step>
@@ -285,7 +288,7 @@ export default function Check() {
             </fieldset>
             <fieldset data-error={errors.duration ? '' : undefined}>
               <legend>Sejak kapan?</legend>
-              <Segments value={draft.duration} className="fill">
+              <Segments className="fill">
                 {DURATIONS.map((d) => (
                   <label key={d.id} data-on={draft.duration === d.id || undefined}>
                     <input
@@ -348,7 +351,10 @@ export default function Check() {
                         {quality ? (
                           quality.map((q) => (
                             <li key={q.id} className={q.ok ? 'ok' : 'bad'}>
-                              <strong>{q.label}</strong> {q.ok ? 'Baik' : q.fix}
+                              <Icon name={q.ok ? 'done' : 'error'} />
+                              <span>
+                                <strong>{q.label}</strong> {q.ok ? 'Baik' : q.fix}
+                              </span>
                             </li>
                           ))
                         ) : (
@@ -356,12 +362,12 @@ export default function Check() {
                         )}
                       </ul>
                       <div className="actions">
-                        <label className="button quiet" htmlFor="photo">
+                        <label className="button tonal" htmlFor="photo">
                           Ganti foto
                         </label>
                         <button
                           type="button"
-                          className="link-button"
+                          className="button text"
                           onClick={() => {
                             change({ file: null, consent: false });
                             picker.current?.focus();
@@ -375,7 +381,7 @@ export default function Check() {
                 ) : (
                   <label htmlFor="photo">
                     <span className="viewfinder" aria-hidden="true">
-                      <Plus size={34} strokeWidth={1.5} />
+                      <Icon name="camera" size={32} />
                     </span>
                     <strong>Pilih atau letakkan foto</strong>
                     <span id="photo-help">
@@ -391,7 +397,7 @@ export default function Check() {
               <>
                 <fieldset>
                   <legend>Diambil dengan apa?</legend>
-                  <Segments value={draft.imageKind}>
+                  <Segments>
                     {(
                       [
                         ['clinical', 'Kamera biasa'],
@@ -412,7 +418,7 @@ export default function Check() {
                 </fieldset>
                 <div data-error={errors.consent ? '' : undefined}>
                   <Choice
-                    className="group"
+                    className="consent"
                     checked={draft.consent}
                     invalid={!!errors.consent}
                     onChange={() => change({ consent: !draft.consent })}
@@ -431,6 +437,11 @@ export default function Check() {
         )}
 
         <div className="actions step-actions">
+          {step !== '1' && (
+            <button type="button" className="button outlined" onClick={() => go(String(index))}>
+              Kembali
+            </button>
+          )}
           <button className="button" type="submit">
             {step === '1'
               ? draft.danger.length
@@ -444,11 +455,6 @@ export default function Check() {
                   ? 'Kirim foto dan lihat saran'
                   : 'Lihat saran tanpa foto'}
           </button>
-          {step !== '1' && (
-            <button type="button" className="button quiet" onClick={() => go(String(index))}>
-              Kembali
-            </button>
-          )}
         </div>
       </form>
 
@@ -473,6 +479,7 @@ function Step({ title, children }: { title: string; children: ReactNode }) {
 function Problem({ text }: { text?: string }) {
   return text ? (
     <p className="problem" role="alert">
+      <Icon name="error" size={20} />
       {text}
     </p>
   ) : null;

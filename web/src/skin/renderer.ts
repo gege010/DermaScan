@@ -100,7 +100,7 @@ void main(){
     if(f.w==1.){float m=smoothstep(1.02,.80,d);
       vec3 br=mix(vec3(.30,.16,.11),vec3(.10,.055,.045),smoothstep(.35,.85,mel));
       float net=smoothstep(.20,.0,cells(p*3.1+3.).y);
-      vec3 body=mix(mix(c,br,.72),br*.62,in_>.5?net*.85:.25*net+.35*fbm(p*2.));
+      vec3 body=mix(mix(c,br,.72),br*.62,in_>.5?net*.42:.25*net+.35*fbm(p*2.));
       body=mix(body,br*.5,.6*smoothstep(.62,.05,d));
       c=mix(c,body,m);}
     if(f.w==2.){c=mix(c,mix(uTone,blood,mix(.58,.95,mel)),smoothstep(1.75,.4,d)*.62);

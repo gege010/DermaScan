@@ -1,8 +1,10 @@
-import { useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
-import { Check } from 'lucide-react';
+import Icon from './Icon';
 
-/** Checkbox and radio rows. The native input covers the row, so the whole row is the target. */
+/**
+ * A list row with a checkbox, a radio button or a switch. The native input covers the row,
+ * so the whole row is the target. A switch takes effect at once; a checkbox waits for the form.
+ */
 export function Choice({
   type = 'checkbox',
   name,
@@ -12,7 +14,7 @@ export function Choice({
   className = '',
   children,
 }: {
-  type?: 'checkbox' | 'radio';
+  type?: 'checkbox' | 'radio' | 'switch';
   name?: string;
   checked: boolean;
   onChange: () => void;
@@ -23,54 +25,28 @@ export function Choice({
   return (
     <label className={`choice ${className}`}>
       <input
-        type={type}
+        type={type === 'radio' ? 'radio' : 'checkbox'}
+        role={type === 'switch' ? 'switch' : undefined}
         name={name}
         checked={checked}
         aria-invalid={invalid || undefined}
         onChange={onChange}
       />
-      <span className="choice-text">{children}</span>
-      <span className="tick" aria-hidden="true">
-        <Check size={15} strokeWidth={3} />
+      <span className={`control ${type}`} aria-hidden="true">
+        {type !== 'radio' && <Icon name="check" size={type === 'switch' ? 16 : 18} />}
       </span>
+      <span className="choice-text">{children}</span>
     </label>
   );
 }
 
-/**
- * A segmented control. The thumb slides to whichever child carries `data-on`,
- * so it works for buttons, radios and read-only scales.
- */
+/** A connected button group. The child that carries `data-on` is the selected one. */
 export function Segments({
-  value,
   className = '',
   children,
 }: {
-  value: string;
   className?: string;
   children: ReactNode;
 }) {
-  const root = useRef<HTMLDivElement>(null);
-  const thumb = useRef<HTMLSpanElement>(null);
-  useLayoutEffect(() => {
-    const place = () => {
-      const on = root.current!.querySelector<HTMLElement>('[data-on]');
-      const { style } = thumb.current!;
-      style.opacity = on ? '1' : '0';
-      if (!on) return;
-      style.width = `${on.offsetWidth}px`;
-      style.height = `${on.offsetHeight}px`;
-      style.transform = `translate(${on.offsetLeft}px, ${on.offsetTop}px)`;
-    };
-    place();
-    const observer = new ResizeObserver(place);
-    observer.observe(root.current!);
-    return () => observer.disconnect();
-  }, [value]);
-  return (
-    <div className={`segments ${className}`} ref={root}>
-      <span className="thumb" ref={thumb} aria-hidden="true" />
-      {children}
-    </div>
-  );
+  return <div className={`segments ${className}`}>{children}</div>;
 }
