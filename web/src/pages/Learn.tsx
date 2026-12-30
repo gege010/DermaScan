@@ -1,6 +1,5 @@
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
-import { ChevronLeft, Search, X } from 'lucide-react';
-import { Segments } from '../components/Controls';
+import Icon from '../components/Icon';
 import Skin from '../components/Skin';
 import { guides } from '../guides';
 
@@ -37,7 +36,7 @@ export default function Learn() {
       </div>
       <div className="library-tools">
         <div className="search">
-          <Search size={20} aria-hidden="true" />
+          <Icon name="search" />
           <label className="sr-only" htmlFor="search">
             Cari panduan
           </label>
@@ -58,24 +57,23 @@ export default function Learn() {
                 document.getElementById('search')?.focus();
               }}
             >
-              <X size={18} />
+              <Icon name="close" />
             </button>
           )}
         </div>
-        <div role="group" aria-label="Kategori">
-          <Segments value={category}>
-            {[ALL, ...new Set(guides.map((g) => g.category))].map((c) => (
-              <button
-                key={c}
-                type="button"
-                aria-pressed={c === category}
-                data-on={c === category || undefined}
-                onClick={() => update('kategori', c)}
-              >
-                {c}
-              </button>
-            ))}
-          </Segments>
+        <div className="chips" role="group" aria-label="Kategori">
+          {[ALL, ...new Set(guides.map((g) => g.category))].map((c) => (
+            <button
+              key={c}
+              type="button"
+              className="chip"
+              aria-pressed={c === category}
+              onClick={() => update('kategori', c)}
+            >
+              {c === category && <Icon name="check" size={18} />}
+              {c}
+            </button>
+          ))}
         </div>
       </div>
       <p className="count" role="status">
@@ -104,7 +102,7 @@ export default function Learn() {
         <div className="empty">
           <h2>Tidak ada panduan yang cocok</h2>
           <p>Coba kata yang lebih umum, misalnya “gatal” atau “bercak”.</p>
-          <button type="button" className="button quiet" onClick={() => setParams({})}>
+          <button type="button" className="button tonal" onClick={() => setParams({})}>
             Tampilkan semua panduan
           </button>
         </div>
@@ -135,7 +133,7 @@ export function Article() {
       <header>
         <div>
           <Link className="back" to={{ pathname: '/panduan', search }}>
-            <ChevronLeft size={18} aria-hidden="true" />
+            <Icon name="back" size={20} />
             Semua panduan
           </Link>
           <h1>{guide.title}</h1>
@@ -147,8 +145,14 @@ export function Article() {
         <div>
           {guide.sections.map((s) =>
             s.title === 'Kapan ke dokter' || s.title.startsWith('Pergi') ? (
-              <section className="when" key={s.title}>
-                <h2>{s.title}</h2>
+              <section
+                className={s.title.startsWith('Pergi') ? 'when urgent' : 'when'}
+                key={s.title}
+              >
+                <h2>
+                  <Icon name={s.title.startsWith('Pergi') ? 'emergency' : 'periksaOn'} />
+                  {s.title}
+                </h2>
                 <p>{s.body}</p>
               </section>
             ) : (
@@ -169,6 +173,7 @@ export function Article() {
         <aside>
           {urgent ? (
             <a className="button call" href="tel:119">
+              <Icon name="call" />
               Telepon 119
             </a>
           ) : (
