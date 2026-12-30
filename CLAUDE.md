@@ -1,7 +1,7 @@
 # DermaScan
 
-Platform kesehatan kulit berbahasa Indonesia untuk orang dewasa: periksa keluhan, foto opsional dengan
-model riset (klasifikasi + Grad-CAM), panduan bersumber, jurnal, dan halaman kinerja model yang jujur.
+Platform kesehatan kulit berbahasa Indonesia untuk orang dewasa: periksa keluhan, cek foto di perangkat,
+model riset opsional untuk foto dermatoskop, panduan bersumber, jurnal, dan halaman kinerja model yang jujur.
 Bukan alat diagnosis.
 
 ## Aturan git
@@ -23,16 +23,19 @@ Bukan alat diagnosis.
 | Token warna, huruf, tata letak (Material 3) | `web/src/styles.css` |
 | Logo dan ikon | `components/Brand.tsx`, `docs/brand/`, `web/public/`, ikon di `components/icons.ts` |
 | Isi panduan | `content/education.json` |
-| Angka kinerja model | `content/model-report.json`, dari `scripts/audit_split.py --write` |
+| Data, pelatihan, dan evaluasi model | `training/`; hasilnya `models/dermoscopy.onnx` dan `.json` |
+| Angka kinerja model | `content/model-report.json`, dari `python -m training.evaluate --write` |
 | API (satu endpoint inti, `POST /api/v1/photo`) | `deployment/api/main.py`, `src/dermascan/` |
-| Riset awal, tidak dipakai aplikasi | `notebooks/`, `src/train.py`, `src/predict.py`, `src/utils/` |
+| Model pertama dan bukti kebocorannya, tidak dipakai aplikasi | `research/original-model/` |
 
 ## Keputusan yang tidak boleh berubah diam-diam
 
 1. Jawaban gejala tidak dikirim ke server. Hanya foto, setelah persetujuan, dan server tidak menyimpannya.
+   Foto juga tidak dikirim bila model mati atau fotonya bukan dari dermatoskop, karena tidak ada gunanya.
 2. Tanda bahaya diperiksa lebih dulu dan mengalahkan jawaban lain.
 3. Foto hanya boleh menaikkan tingkat saran, tidak pernah menurunkannya.
-4. Tahi lalat yang berubah dan luka yang tidak sembuh langsung ke dokter kulit, tanpa langkah foto.
+4. Tahi lalat yang berubah, bercak gelap baru di telapak atau kuku, dan luka yang tidak sembuh langsung ke
+   dokter kulit, tanpa langkah foto.
 5. Model riset mati secara bawaan. Skor selalu disebut kemiripan, bukan peluang penyakit.
 6. Tidak ada LLM atau layanan pihak ketiga yang menerima data pengguna.
 7. Setiap klaim medis punya sumber publik di `education.json`. Buka sumbernya sebelum menulis atau mengubah.
@@ -48,14 +51,22 @@ pakai port lain dan setel `DERMASCAN_API`.
 $env:DERMASCAN_API = 'http://127.0.0.1:8010'; npm --prefix web run dev
 ```
 
-Model riset butuh TensorFlow (`requirements-ml.txt`), di sini ada di env conda `dermascan_env`. Jalankan API
-dengan python env itu dan `ENABLE_LEGACY_MODEL=true`.
+Model riset: taruh `dermoscopy.onnx` dan `dermoscopy.json` di `models/`, lalu setel `ENABLE_MODEL=true`. API tidak
+butuh TensorFlow. Hanya pelatihan yang butuh `requirements-ml.txt`:
+
+```powershell
+python -m training.data; python -m training.train; python -m training.evaluate --write; python -m training.leakage; python -m training.charts
+```
+
+Aturan pelatihan: semua foto satu lesi berada di sisi yang sama, ambang dan suhu dipilih di validasi, dan set uji
+resmi hanya dibaca oleh `training.evaluate`. Jangan memilih model berdasarkan angka set uji.
 
 Sebelum commit, semuanya harus lolos:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe -m ruff check src/dermascan deployment/api/main.py scripts/audit_split.py scripts/train_compact.py scripts/smoke_legacy_model.py tests
+.\.venv\Scripts\python.exe -m ruff check .
+.\.venv\Scripts\python.exe -m ruff format --check .
 npm --prefix web run format:check
 npm --prefix web run build
 npm --prefix web test

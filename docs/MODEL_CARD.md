@@ -6,40 +6,85 @@ Skin education for adults and controlled machine learning research. Not for diag
 
 ## The model
 
-EfficientNetB3 with a 300×300 RGB input and 16 labels: 7 dermoscopy labels from HAM10000 and 9 labels from consumer photos. The file `skin_model_best.keras` is really HDF5 and needs Keras 2.
-
-The saved report gives an accuracy of 0.8562 and a macro F1 of 0.6114 on 2,038 test photos. **Those numbers are inflated and should not be quoted on their own.**
-
-## Data leakage
-
-`scripts/audit_split.py` rebuilds the original random split and looks for test photos that share a source image or lesion with the training set.
-
-| Source | Test photos with a twin in training |
+| | |
 | --- | --- |
-| Consumer photos | 969 of 1,036 (93.5%) |
-| Dermoscopy photos | 391 of 1,002 (39.0%) |
+| Architecture | EfficientNetB0 pretrained on ImageNet, fine-tuned end to end, 224 × 224 input |
+| Task | Seven lesion types in dermatoscope photos |
+| Data | HAM10000: 10,015 photos of 7,470 lesions, from Vienna and Queensland |
+| Split | By lesion: 8,528 training and 1,487 validation photos |
+| Test | Official ISIC 2018 Task 3 test set: 1,512 photos |
+| Training | 10 epochs, AdamW with cosine decay, averaged weights, class weights by the square root of inverse frequency, `training/train.py` |
+| Served as | One ONNX file of 16 MB with logits and class activation maps, plus `dermoscopy.json` with labels, temperature and threshold |
 
-The consumer dataset already contained cropped, flipped and recoloured copies before it was split. The acne label has 1,148 files made from 41 originals. HAM10000 has several photos of some lesions, and preprocessing dropped `lesion_id`.
+No epoch was picked by hand or by validation score. The temperature and the review threshold were set on validation lesions. The threshold aims to flag 95% of malignant validation photos. The model was trained once in this form, and nothing was changed after the test set was scored.
 
-Even with that help, melanoma recall is 0.34 and combination skin is never recognised. Per-label results are in `content/model-report.json` and on the app's *Cara kerja* page.
+## Results on the official test set
 
-Other known problems: the origin of the extra source is unclear (SD101 in the notebook, SD-198 in an older README), skin types and diseases compete in one classifier, and performance across skin tones has not been measured.
+| Measure | Result | 95% interval |
+| --- | --- | --- |
+| Balanced accuracy | 65.7% | 61.6% to 70.0% |
+| Accuracy | 81.1% | 79.2% to 82.9% |
+| Macro F1 | 0.698 | 0.658 to 0.737 |
+| Melanoma AUC | 0.926 | 0.907 to 0.943 |
+| Malignant AUC | 0.935 | 0.921 to 0.947 |
+| Malignant lesions flagged for review | 95.8% | 93.5% to 97.7% |
+| Melanomas flagged for review | 95.3% | 91.8% to 98.2% |
+| Harmless lesions not flagged | 66.0% | 63.2% to 68.3% |
+
+The fitted temperature lowered the expected calibration error from 0.083 to 0.025. Accuracy looks better than balanced accuracy because 60% of the test photos are common moles.
+
+| Label | Test photos | Recall | 95% interval | Precision |
+| --- | --- | --- | --- | --- |
+| Actinic keratosis | 43 | 48.8% | 34.9% to 65.1% | 70.0% |
+| Basal cell carcinoma | 93 | 71.0% | 61.3% to 79.6% | 78.6% |
+| Benign keratosis | 217 | 76.0% | 70.0% to 81.6% | 67.9% |
+| Dermatofibroma | 44 | 59.1% | 45.5% to 72.7% | 83.9% |
+| Melanoma | 171 | 66.7% | 59.7% to 73.1% | 54.3% |
+| Common mole | 909 | 89.9% | 87.8% to 91.9% | 91.1% |
+| Vascular lesion | 35 | 48.6% | 31.4% to 65.7% | 100.0% |
+
+The intervals come from 1,000 bootstrap samples within each label. The test set has no lesion identifiers, so photos of the same lesion count as independent and the intervals may be slightly too narrow.
+
+`training/twins.py` compared every test photo with its closest training photos. Four of the 1,512 show a lesion that is also in training. The check finds 82% of the pairs that are known, so there may be one or two more. Without the four, balanced accuracy is 65.6% and the share of melanomas flagged stays at 95.3%.
+
+`content/model-report.json` holds every number, including the confusion matrix. The app shows them on the *Cara kerja* page.
+
+### By source
+
+| Source | Test photos | Accuracy | Malignant AUC |
+| --- | --- | --- | --- |
+| Other clinics | 316 | 70.6% | 0.906 |
+| Queensland | 267 | 68.5% | 0.848 |
+| Vienna | 928 | 88.2% | 0.956 |
+
+The model does best on photos from Vienna, where most of its training photos were taken, and worst on photos from Queensland. Expect a further drop on photos from a new clinic. One test photo has no stated source.
+
+## What this does not show
+
+- **Skin tone.** The photos come from Austria and Australia and carry no skin tone labels. Performance on Indonesian skin is unknown.
+- **Palms, soles and nails.** Only 7 of the 10,015 training photos are tagged as acral, and 319 as foot. Melanoma in Asian patients often appears there. The app never sends such complaints to the model.
+- **Phone photos.** The model has only seen dermatoscope photos. The app does not send it anything else, but relies on the user to say how the photo was taken.
+- **Other conditions.** The model always picks one of seven labels. It cannot say "none of these", and nothing detects photos that are not skin.
 
 ## What the app does with a prediction
 
 - Exposure, contrast, sharpness and size are checked first. An unclear photo gets no prediction.
-- The user says whether the photo came from a normal camera or a dermatoscope. If the top label belongs to the other kind, no scores are shown.
-- The top three labels are shown as similarity scores, next to a statement that this is not a diagnosis and that the model missed about two in three melanomas.
-- `mel`, `bcc`, `akiec` or `SJS-TEN` at a score of 0.10 or more raises the advice to seeing a dermatologist. A photo never lowers the advice.
-- A Grad-CAM map shows which areas influenced the first label. EfficientNet tends to produce false peaks in the corner cells, so those cells are limited. The map shows model attention, not the edge of a lesion.
-- Changing moles, wounds that do not heal and danger signs never reach the model.
+- The top three labels are shown as similarity scores, next to a statement that this is not a diagnosis and how many melanomas the model misses.
+- If melanoma, basal cell carcinoma and actinic keratosis together reach the review threshold, or one of them comes first, the advice rises to seeing a dermatologist. A photo never lowers the advice.
+- A class activation map shows which areas influenced the first label. It shows model attention, not the edge of a lesion.
+- Changing moles, dark marks on palms or nails, wounds that do not heal and danger signs never reach the model.
 
-There is no validated detector for photos that are not skin or conditions outside the 16 labels.
+## How much a random split flatters
 
-## Better training path
+`training/leakage.py` trains the same classifiers on frozen ImageNet features and changes only the split. Values are balanced accuracy, the mean of five runs with the standard deviation.
 
-`scripts/train_compact.py` trains a smaller model: frozen EfficientNetB0 embeddings with class-balanced logistic regression. It requires a manifest with patient or lesion groups and refuses groups or identical files that cross splits. It has not been trained on a full, grouped dataset yet.
+| Classifier | Random split | Split by lesion | Official test set |
+| --- | --- | --- | --- |
+| Copy the nearest photo | 46.7% ± 2.8 | 32.4% ± 1.4 | 32.1% ± 1.5 |
+| Logistic regression | 68.3% ± 2.2 | 60.9% ± 2.2 | 55.8% ± 1.2 |
+
+37% of the photos in a random test split show a lesion that is also in training. The nearest-photo classifier can only copy, so it shows the effect most clearly: split by lesion, it scores the same as on the official test set. The original DermaScan model was scored on a random split; see [its audit](../research/original-model/README.md).
 
 ## Before clinical use
 
-Grouped retraining, external and prospective evaluation, per-label sensitivity with uncertainty, calibration, rejection of unknown images, analysis by skin tone, age and device, and review by clinicians and regulators. Passing software tests does not replace any of these.
+Data from Indonesian patients, external and prospective evaluation, analysis by skin tone, age and device, rejection of unknown images, and review by clinicians and regulators. Passing software tests does not replace any of these.
