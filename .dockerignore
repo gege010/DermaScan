@@ -32,7 +32,8 @@ models/saved_model/
 data/
 
 # ─── Training / Experiment Artifacts ─────────────────────────────────────────
-notebooks/
+research/
+training/
 mlruns/
 *.mlflow
 
@@ -88,6 +89,4 @@ web/dist/
 web/test-results/
 web/playwright-report/
 artifacts/
-models/*.joblib
-models/compact/
-premium-audit.json
+models/*.onnx

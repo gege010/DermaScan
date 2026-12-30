@@ -298,6 +298,10 @@ main {
 .button:active {
   border-radius: var(--m);
 }
+.button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
 .button.large {
   min-height: 56px;
   font-size: 1.0625rem;
@@ -2601,8 +2605,12 @@ input[type='range']::-moz-range-thumb {
   border: 1px solid var(--outline-variant);
   border-radius: var(--xl);
 }
-.recall + .hint {
-  margin-top: 16px;
+.recall + .prose {
+  margin-top: 40px;
+}
+.step > div + .hint,
+.segments + .hint {
+  margin-top: 12px;
 }
 table {
   width: 100%;

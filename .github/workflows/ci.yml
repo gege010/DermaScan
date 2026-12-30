@@ -16,8 +16,8 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q
       - run: pip check
-      - run: ruff check src/dermascan deployment/api/main.py scripts/audit_split.py scripts/train_compact.py scripts/smoke_legacy_model.py tests
-      - run: ruff format --check src/dermascan deployment/api/main.py scripts/audit_split.py scripts/train_compact.py scripts/smoke_legacy_model.py tests
+      - run: ruff check .
+      - run: ruff format --check .
       # CVE-2026-137940 (no fix released): only ImageMath division, which this app never calls.
       - run: pip-audit -r requirements.txt --progress-spinner off --ignore-vuln CVE-2026-137940
   web:
@@ -45,7 +45,7 @@ jobs:
       - name: Verify the web proxy and photo API
         run: |
           curl --fail --silent --show-error http://127.0.0.1:8080/periksa | grep -q 'id="root"'
-          curl --fail --silent --show-error http://127.0.0.1:8080/ready | jq -e '.status == "ready" and .mode == "unavailable"'
+          curl --fail --silent --show-error http://127.0.0.1:8080/ready | jq -e '.status == "ready" and .model == false'
           curl --fail --silent --show-error \
             -F 'consent=true' \
             -F 'file=@web/tests/synthetic.png' \

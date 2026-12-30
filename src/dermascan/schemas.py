@@ -19,7 +19,7 @@ class Candidate(BaseModel):
 
 class ModelInfo(BaseModel):
     available: bool
-    mode: str
+    domain: Literal["dermoscopy"] | None
     clinical_validation: Literal[False]
     class_count: int = Field(ge=0)
 
@@ -34,7 +34,7 @@ class PhotoResult(BaseModel):
     candidates: list[Candidate]
     needs_review: bool
     attention: list[list[float]] | None = Field(
-        description="Grad-CAM grid for the first candidate, rows top to bottom, values 0-1."
+        description="Class activation map for the first candidate, rows top to bottom, values 0-1."
     )
     model: ModelInfo
     elapsed_ms: int = Field(ge=0)
