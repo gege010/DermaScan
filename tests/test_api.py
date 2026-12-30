@@ -7,7 +7,6 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from deployment.api.main import create_app
-from src.dermascan.imaging import prepare_image
 from src.dermascan.inference import ModelService
 
 
@@ -38,32 +37,25 @@ def submit(client, contents=None, **fields):
 
 
 class FakeService(ModelService):
-    """A loaded service with fixed scores, so routing is tested without TensorFlow."""
+    """A loaded service with a fixed answer, so routing is tested without a model file."""
 
-    def __init__(self, candidates, attention=None):
+    def __init__(self, answer):
         super().__init__(Path("missing"))
-        self.model, self.kind, self.candidates, self.grid = object(), "test", candidates, attention
+        self.session, self.answer, self.calls = object(), answer, 0
+        self.meta = {"domain": "dermoscopy", "classes": ["mel", "nv"]}
 
-    def predict(self, *args):
-        if isinstance(self.candidates, Exception):
-            raise self.candidates
-        return self.candidates
-
-    def attention(self, *args):
-        if isinstance(self.grid, Exception):
-            raise self.grid
-        return self.grid
+    def predict(self, image):
+        self.calls += 1
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        return self.answer
 
 
-def result_with(candidates, attention=None):
-    with TestClient(create_app(FakeService(candidates, attention))) as client:
-        response = submit(client)
-    assert response.status_code == 200
-    return response
-
-
-def candidate(code, score):
-    return {"code": code, "name": code, "score": score}
+MATCH = {
+    "candidates": [{"code": "nv", "name": "Nevus", "score": 0.9}],
+    "needs_review": True,
+    "attention": [[0.0, 1.0]],
+}
 
 
 def test_works_without_a_model_and_never_invents_a_match(client):
@@ -96,41 +88,26 @@ def test_blurred_photo_asks_for_a_retake(client):
     assert "buram" in submit(client, file.getvalue()).json()["quality"]["issues"][0]
 
 
-def test_image_range_contract():
-    array = prepare_image(photo()).tensor((300, 300))
-    assert array.shape == (1, 300, 300, 3)
-    assert array.dtype == np.float32
-    assert array.max() > 1
-
-
-def test_match_returns_candidates_and_attention():
-    result = result_with([candidate("acne", 0.9)], [[0.0, 1.0]]).json()
+def test_dermoscopy_photo_returns_the_model_answer():
+    with TestClient(create_app(FakeService(MATCH))) as client:
+        result = submit(client, image_kind="dermoscopy").json()
     assert result["status"] == "matched"
-    assert result["attention"] == [[0.0, 1.0]]
-    assert result["needs_review"] is False
+    assert {key: result[key] for key in MATCH} == MATCH
+    assert result["model"]["domain"] == "dermoscopy"
 
 
-@pytest.mark.parametrize(
-    "candidates,expected",
-    [
-        ([candidate("mel", 0.99)], True),
-        ([candidate("nv", 0.8), candidate("mel", 0.12)], True),
-        ([candidate("nv", 0.97), candidate("mel", 0.02)], False),
-    ],
-)
-def test_review_labels_raise_the_recommendation_even_as_runner_up(candidates, expected):
-    assert result_with(candidates).json()["needs_review"] is expected
+def test_camera_photo_never_reaches_a_dermoscopy_model():
+    service = FakeService(MATCH)
+    with TestClient(create_app(service)) as client:
+        result = submit(client, image_kind="clinical").json()
+    assert (result["status"], result["reason"]) == ("checked", "out_of_scope")
+    assert result["candidates"] == [] and service.calls == 0
 
 
-def test_no_candidates_means_out_of_scope():
-    assert result_with([]).json()["reason"] == "out_of_scope"
-
-
-def test_model_and_attention_errors_do_not_leak():
-    failed = result_with(RuntimeError("sensitive internal detail"))
+def test_model_errors_do_not_leak():
+    with TestClient(create_app(FakeService(RuntimeError("sensitive internal detail")))) as client:
+        failed = submit(client, image_kind="dermoscopy")
     assert "sensitive" not in failed.text and failed.json()["reason"] == "model_failed"
-    partial = result_with([candidate("acne", 0.9)], RuntimeError("sensitive")).json()
-    assert partial["status"] == "matched" and partial["attention"] is None
 
 
 def test_health_is_explicit_and_readiness_configurable(client, monkeypatch):
@@ -150,7 +127,3 @@ def test_rate_limit(monkeypatch):
     with TestClient(create_app(ModelService(Path("missing")))) as client:
         assert submit(client).status_code == 200
         assert submit(client).status_code == 429
-
-
-def test_guides_are_served(client):
-    assert len(client.get("/api/v1/knowledge").json()) >= 12

@@ -6,7 +6,6 @@ Symptom guidance never reaches this service; the browser works it out locally.
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
 import os
 import time
@@ -16,7 +15,6 @@ from pathlib import Path
 from typing import Annotated, Literal
 from uuid import uuid4
 
-from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -24,19 +22,17 @@ from starlette.concurrency import run_in_threadpool
 
 from src.dermascan.imaging import MAX_BYTES, prepare_image
 from src.dermascan.inference import ModelService
-from src.dermascan.labels import needs_review
 from src.dermascan.schemas import ModelInfo, PhotoResult
 
 ROOT = Path(__file__).resolve().parents[2]
-load_dotenv(ROOT / ".env")
 logger = logging.getLogger("dermascan.api")
-VERSION = "4.0.0"
+VERSION = "5.0.0"
 
 
 def create_app(service: ModelService | None = None) -> FastAPI:
     model_service = service or ModelService(
         Path(os.getenv("MODEL_DIR", str(ROOT / "models"))),
-        os.getenv("ENABLE_LEGACY_MODEL", "false").lower() == "true",
+        os.getenv("ENABLE_MODEL", "false").lower() == "true",
     )
     requests_by_client: OrderedDict[str, deque] = OrderedDict()
     max_requests = int(os.getenv("ANALYSIS_RATE_LIMIT", "12"))
@@ -67,7 +63,7 @@ def create_app(service: ModelService | None = None) -> FastAPI:
     @app.middleware("http")
     async def security(request: Request, call_next):
         request_id = uuid4().hex
-        if request.url.path in {"/api/v1/photo"}:
+        if request.url.path == "/api/v1/photo":
             # Do not trust client-provided forwarding headers.
             client = request.client.host if request.client else "unknown"
             now = time.monotonic()
@@ -106,13 +102,9 @@ def create_app(service: ModelService | None = None) -> FastAPI:
 
     @app.get("/ready")
     def ready():
-        if os.getenv("REQUIRE_MODEL", "false").lower() == "true" and model_service.model is None:
+        if os.getenv("REQUIRE_MODEL", "false").lower() == "true" and not model_service.available:
             return JSONResponse({"status": "model_unavailable"}, status_code=503)
-        return {"status": "ready", "mode": model_service.kind}
-
-    @app.get("/api/v1/knowledge")
-    def knowledge():
-        return json.loads((ROOT / "content" / "education.json").read_text(encoding="utf-8"))
+        return {"status": "ready", "model": model_service.available}
 
     @app.get("/api/v1/model", response_model=ModelInfo)
     def model_info():
@@ -139,29 +131,22 @@ def create_app(service: ModelService | None = None) -> FastAPI:
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
 
-        status, reason = "retake" if image.issues else "checked", None
-        candidates: list[dict] = []
-        attention = None
-        if not image.issues and model_service.model is None:
+        status, reason = "checked", None
+        found = {"candidates": [], "needs_review": False, "attention": None}
+        if image.issues:
+            status = "retake"
+        elif not model_service.available:
             reason = "model_off"
-        elif not image.issues:
+        elif image_kind != model_service.describe()["domain"]:
+            reason = "out_of_scope"
+        else:
 
             async def infer():
                 async with request.app.state.analysis_slots:
-                    found = await run_in_threadpool(model_service.predict, image, image_kind)
-                    grid = None
-                    if found:
-                        try:
-                            grid = await run_in_threadpool(
-                                model_service.attention, image, found[0]["code"]
-                            )
-                        except Exception:
-                            logger.exception("Attention map failed")
-                    return found, grid
+                    return await run_in_threadpool(model_service.predict, image)
 
             try:
-                candidates, attention = await asyncio.wait_for(infer(), 30)
-                status, reason = ("matched", None) if candidates else ("checked", "out_of_scope")
+                found, status = await asyncio.wait_for(infer(), 30), "matched"
             except asyncio.TimeoutError as exc:
                 raise HTTPException(503, "Layanan foto sedang penuh. Coba lagi sebentar.") from exc
             except Exception:
@@ -172,9 +157,7 @@ def create_app(service: ModelService | None = None) -> FastAPI:
             "status": status,
             "reason": reason,
             "quality": {"width": image.width, "height": image.height, "issues": image.issues},
-            "candidates": candidates,
-            "needs_review": needs_review(candidates),
-            "attention": attention,
+            **found,
             "model": model_service.describe(),
             "elapsed_ms": round((time.perf_counter() - started) * 1000),
         }

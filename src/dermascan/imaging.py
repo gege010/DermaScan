@@ -1,4 +1,4 @@
-"""One image contract for API, CLI and embedding training. Pixels stay in [0,255]."""
+"""One image contract for the API and training. Pixels stay in [0,255]."""
 
 from __future__ import annotations
 
@@ -18,6 +18,12 @@ RULES = json.loads(
 MAX_BYTES = RULES["max_bytes"]
 MAX_PIXELS = RULES["max_pixels"]
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
+INPUT_SIZE = (224, 224)
+
+
+def model_input(image: Image.Image) -> np.ndarray:
+    """The one resize used for training and serving: uint8 RGB, smoothed while shrinking."""
+    return np.asarray(image.convert("RGB").resize(INPUT_SIZE, Image.Resampling.BICUBIC))
 
 
 @dataclass
@@ -27,9 +33,9 @@ class PreparedImage:
     height: int
     issues: list[str]
 
-    def tensor(self, size: tuple[int, int]) -> np.ndarray:
-        resized = Image.fromarray(self.pixels).resize(size, Image.Resampling.NEAREST)
-        return np.asarray(resized, dtype=np.float32)[None, ...]
+    def tensor(self) -> np.ndarray:
+        """One photo as the model expects it, pixels in [0, 255]."""
+        return model_input(Image.fromarray(self.pixels)).astype(np.float32)[None, ...]
 
 
 def prepare_image(contents: bytes) -> PreparedImage:

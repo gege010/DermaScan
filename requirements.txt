@@ -1,9 +1,9 @@
-# API and image validation. TensorFlow is optional; see requirements-ml.txt.
+# The API, and the ONNX runtime for the optional model. Training needs requirements-ml.txt.
 fastapi==0.162.0
 uvicorn[standard]==0.54.0
 python-multipart==0.0.32
 pydantic==2.14.1
 Pillow==13.0.0
 numpy==2.2.6
-python-dotenv==1.2.4
 starlette==1.10.0
+onnxruntime==1.32.0

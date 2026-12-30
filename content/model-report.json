@@ -1,187 +1,418 @@
 {
-  "architecture": "EfficientNetB3",
-  "input": "300 × 300",
-  "test_images": 2038,
-  "accuracy": 0.8562,
-  "macro_f1": 0.6114,
-  "classes": [
-    {
-      "code": "Nail_psoriasis",
-      "domain": "clinical",
-      "recall": 0.9881,
-      "precision": 0.996,
-      "f1": 0.992,
-      "files": 2520,
-      "originals": 90,
-      "test_images": 252,
-      "leaked": 252
+  "current": {
+    "architecture": "EfficientNetB0",
+    "train_images": 8528,
+    "validation_images": 1487,
+    "lesions": 7470,
+    "test_images": 1512,
+    "balanced_accuracy": {
+      "value": 0.6572,
+      "ci95": [
+        0.6164,
+        0.7005
+      ]
     },
-    {
-      "code": "SJS-TEN",
-      "domain": "clinical",
-      "recall": 0.9811,
-      "precision": 0.9873,
-      "f1": 0.9842,
-      "files": 3164,
-      "originals": 113,
-      "test_images": 317,
-      "leaked": 317
+    "accuracy": {
+      "value": 0.8108,
+      "ci95": [
+        0.7923,
+        0.8294
+      ]
     },
-    {
-      "code": "Vitiligo",
-      "domain": "clinical",
-      "recall": 0.9703,
-      "precision": 0.9245,
-      "f1": 0.9469,
-      "files": 2016,
-      "originals": 72,
-      "test_images": 202,
-      "leaked": 202
+    "macro_f1": {
+      "value": 0.6984,
+      "ci95": [
+        0.6576,
+        0.7365
+      ]
     },
-    {
-      "code": "acne",
-      "domain": "clinical",
-      "recall": 1.0,
-      "precision": 0.9914,
-      "f1": 0.9957,
-      "files": 1148,
-      "originals": 41,
-      "test_images": 115,
-      "leaked": 115
+    "melanoma_auc": {
+      "value": 0.9257,
+      "ci95": [
+        0.9073,
+        0.9428
+      ]
     },
-    {
-      "code": "akiec",
-      "domain": "dermoscopy",
-      "recall": 0.375,
-      "precision": 0.8571,
-      "f1": 0.5217,
-      "files": 327,
-      "originals": 228,
-      "test_images": 32,
-      "leaked": 17
+    "malignant_auc": {
+      "value": 0.9348,
+      "ci95": [
+        0.9209,
+        0.9468
+      ]
     },
-    {
-      "code": "bcc",
-      "domain": "dermoscopy",
-      "recall": 0.5962,
-      "precision": 0.6596,
-      "f1": 0.6263,
-      "files": 514,
-      "originals": 327,
-      "test_images": 52,
-      "leaked": 31
+    "review": {
+      "threshold": 0.129,
+      "sensitivity": {
+        "value": 0.9577,
+        "ci95": [
+          0.9349,
+          0.9773
+        ]
+      },
+      "melanoma_sensitivity": {
+        "value": 0.9532,
+        "ci95": [
+          0.9181,
+          0.9825
+        ]
+      },
+      "specificity": {
+        "value": 0.6598,
+        "ci95": [
+          0.6324,
+          0.683
+        ]
+      }
     },
-    {
-      "code": "bkl",
-      "domain": "dermoscopy",
-      "recall": 0.6182,
-      "precision": 0.5397,
-      "f1": 0.5763,
-      "files": 1099,
-      "originals": 727,
-      "test_images": 110,
-      "leaked": 59
+    "calibration_error": {
+      "before": 0.0831,
+      "after": 0.025
     },
-    {
-      "code": "combination",
-      "domain": "clinical",
-      "recall": 0.0,
-      "precision": 0.0,
-      "f1": 0.0,
-      "files": 63,
-      "originals": 56,
-      "test_images": 6,
-      "leaked": 0
+    "by_source": {
+      "Other clinics": {
+        "test_images": 316,
+        "accuracy": 0.7057,
+        "malignant_auc": 0.9057
+      },
+      "Queensland": {
+        "test_images": 267,
+        "accuracy": 0.6854,
+        "malignant_auc": 0.8483
+      },
+      "Vienna": {
+        "test_images": 928,
+        "accuracy": 0.8825,
+        "malignant_auc": 0.9564
+      }
     },
-    {
-      "code": "df",
-      "domain": "dermoscopy",
-      "recall": 0.5455,
-      "precision": 0.3158,
-      "f1": 0.4,
-      "files": 115,
-      "originals": 73,
-      "test_images": 11,
-      "leaked": 8
-    },
-    {
-      "code": "dry",
-      "domain": "clinical",
-      "recall": 0.16,
-      "precision": 0.2,
-      "f1": 0.1778,
-      "files": 257,
-      "originals": 215,
-      "test_images": 25,
-      "leaked": 3
-    },
-    {
-      "code": "hyperpigmentation",
-      "domain": "clinical",
-      "recall": 0.8714,
-      "precision": 0.9531,
-      "f1": 0.9104,
-      "files": 700,
-      "originals": 25,
-      "test_images": 70,
-      "leaked": 70
-    },
-    {
-      "code": "mel",
-      "domain": "dermoscopy",
-      "recall": 0.3393,
-      "precision": 0.481,
-      "f1": 0.3979,
-      "files": 1113,
-      "originals": 614,
-      "test_images": 112,
-      "leaked": 81
-    },
-    {
-      "code": "normal",
-      "domain": "clinical",
-      "recall": 0.4231,
-      "precision": 0.3438,
-      "f1": 0.3793,
-      "files": 263,
-      "originals": 216,
-      "test_images": 26,
-      "leaked": 6
-    },
-    {
-      "code": "nv",
-      "domain": "dermoscopy",
-      "recall": 0.9329,
-      "precision": 0.8905,
-      "f1": 0.9112,
-      "files": 6705,
-      "originals": 5403,
-      "test_images": 671,
-      "leaked": 190
-    },
-    {
-      "code": "oily",
-      "domain": "clinical",
-      "recall": 0.3478,
-      "precision": 0.2963,
-      "f1": 0.32,
-      "files": 229,
-      "originals": 195,
-      "test_images": 23,
-      "leaked": 4
-    },
-    {
-      "code": "vasc",
-      "domain": "dermoscopy",
-      "recall": 0.6429,
-      "precision": 0.6429,
-      "f1": 0.6429,
-      "files": 142,
-      "originals": 98,
-      "test_images": 14,
-      "leaked": 5
+    "classes": [
+      {
+        "code": "akiec",
+        "test_images": 43,
+        "recall": 0.4884,
+        "ci95": [
+          0.3488,
+          0.6512
+        ],
+        "precision": 0.7
+      },
+      {
+        "code": "bcc",
+        "test_images": 93,
+        "recall": 0.7097,
+        "ci95": [
+          0.6129,
+          0.7957
+        ],
+        "precision": 0.7857
+      },
+      {
+        "code": "bkl",
+        "test_images": 217,
+        "recall": 0.7604,
+        "ci95": [
+          0.7005,
+          0.8157
+        ],
+        "precision": 0.679
+      },
+      {
+        "code": "df",
+        "test_images": 44,
+        "recall": 0.5909,
+        "ci95": [
+          0.4545,
+          0.7273
+        ],
+        "precision": 0.8387
+      },
+      {
+        "code": "mel",
+        "test_images": 171,
+        "recall": 0.6667,
+        "ci95": [
+          0.5965,
+          0.731
+        ],
+        "precision": 0.5429
+      },
+      {
+        "code": "nv",
+        "test_images": 909,
+        "recall": 0.8988,
+        "ci95": [
+          0.8779,
+          0.9186
+        ],
+        "precision": 0.9108
+      },
+      {
+        "code": "vasc",
+        "test_images": 35,
+        "recall": 0.4857,
+        "ci95": [
+          0.3143,
+          0.6571
+        ],
+        "precision": 1.0
+      }
+    ],
+    "confusion": [
+      [
+        21,
+        3,
+        10,
+        0,
+        8,
+        1,
+        0
+      ],
+      [
+        1,
+        66,
+        8,
+        1,
+        13,
+        4,
+        0
+      ],
+      [
+        4,
+        3,
+        165,
+        2,
+        23,
+        20,
+        0
+      ],
+      [
+        2,
+        2,
+        4,
+        26,
+        1,
+        9,
+        0
+      ],
+      [
+        0,
+        1,
+        16,
+        1,
+        114,
+        39,
+        0
+      ],
+      [
+        2,
+        4,
+        38,
+        0,
+        48,
+        817,
+        0
+      ],
+      [
+        0,
+        5,
+        2,
+        1,
+        3,
+        7,
+        17
+      ]
+    ],
+    "without_twins": {
+      "test_images": 1508,
+      "balanced_accuracy": 0.6555,
+      "melanoma_sensitivity": 0.9532
     }
-  ],
-  "clinical_leak": 0.9353,
-  "dermoscopy_leak": 0.3902
+  },
+  "original": {
+    "architecture": "EfficientNetB3",
+    "input": "300 × 300",
+    "test_images": 2038,
+    "accuracy": 0.8562,
+    "macro_f1": 0.6114,
+    "classes": [
+      {
+        "code": "Nail_psoriasis",
+        "domain": "clinical",
+        "recall": 0.9881,
+        "precision": 0.996,
+        "f1": 0.992,
+        "files": 2520,
+        "originals": 90,
+        "test_images": 252,
+        "leaked": 252
+      },
+      {
+        "code": "SJS-TEN",
+        "domain": "clinical",
+        "recall": 0.9811,
+        "precision": 0.9873,
+        "f1": 0.9842,
+        "files": 3164,
+        "originals": 113,
+        "test_images": 317,
+        "leaked": 317
+      },
+      {
+        "code": "Vitiligo",
+        "domain": "clinical",
+        "recall": 0.9703,
+        "precision": 0.9245,
+        "f1": 0.9469,
+        "files": 2016,
+        "originals": 72,
+        "test_images": 202,
+        "leaked": 202
+      },
+      {
+        "code": "acne",
+        "domain": "clinical",
+        "recall": 1.0,
+        "precision": 0.9914,
+        "f1": 0.9957,
+        "files": 1148,
+        "originals": 41,
+        "test_images": 115,
+        "leaked": 115
+      },
+      {
+        "code": "akiec",
+        "domain": "dermoscopy",
+        "recall": 0.375,
+        "precision": 0.8571,
+        "f1": 0.5217,
+        "files": 327,
+        "originals": 228,
+        "test_images": 32,
+        "leaked": 17
+      },
+      {
+        "code": "bcc",
+        "domain": "dermoscopy",
+        "recall": 0.5962,
+        "precision": 0.6596,
+        "f1": 0.6263,
+        "files": 514,
+        "originals": 327,
+        "test_images": 52,
+        "leaked": 31
+      },
+      {
+        "code": "bkl",
+        "domain": "dermoscopy",
+        "recall": 0.6182,
+        "precision": 0.5397,
+        "f1": 0.5763,
+        "files": 1099,
+        "originals": 727,
+        "test_images": 110,
+        "leaked": 59
+      },
+      {
+        "code": "combination",
+        "domain": "clinical",
+        "recall": 0.0,
+        "precision": 0.0,
+        "f1": 0.0,
+        "files": 63,
+        "originals": 56,
+        "test_images": 6,
+        "leaked": 0
+      },
+      {
+        "code": "df",
+        "domain": "dermoscopy",
+        "recall": 0.5455,
+        "precision": 0.3158,
+        "f1": 0.4,
+        "files": 115,
+        "originals": 73,
+        "test_images": 11,
+        "leaked": 8
+      },
+      {
+        "code": "dry",
+        "domain": "clinical",
+        "recall": 0.16,
+        "precision": 0.2,
+        "f1": 0.1778,
+        "files": 257,
+        "originals": 215,
+        "test_images": 25,
+        "leaked": 3
+      },
+      {
+        "code": "hyperpigmentation",
+        "domain": "clinical",
+        "recall": 0.8714,
+        "precision": 0.9531,
+        "f1": 0.9104,
+        "files": 700,
+        "originals": 25,
+        "test_images": 70,
+        "leaked": 70
+      },
+      {
+        "code": "mel",
+        "domain": "dermoscopy",
+        "recall": 0.3393,
+        "precision": 0.481,
+        "f1": 0.3979,
+        "files": 1113,
+        "originals": 614,
+        "test_images": 112,
+        "leaked": 81
+      },
+      {
+        "code": "normal",
+        "domain": "clinical",
+        "recall": 0.4231,
+        "precision": 0.3438,
+        "f1": 0.3793,
+        "files": 263,
+        "originals": 216,
+        "test_images": 26,
+        "leaked": 6
+      },
+      {
+        "code": "nv",
+        "domain": "dermoscopy",
+        "recall": 0.9329,
+        "precision": 0.8905,
+        "f1": 0.9112,
+        "files": 6705,
+        "originals": 5403,
+        "test_images": 671,
+        "leaked": 190
+      },
+      {
+        "code": "oily",
+        "domain": "clinical",
+        "recall": 0.3478,
+        "precision": 0.2963,
+        "f1": 0.32,
+        "files": 229,
+        "originals": 195,
+        "test_images": 23,
+        "leaked": 4
+      },
+      {
+        "code": "vasc",
+        "domain": "dermoscopy",
+        "recall": 0.6429,
+        "precision": 0.6429,
+        "f1": 0.6429,
+        "files": 142,
+        "originals": 98,
+        "test_images": 14,
+        "leaked": 5
+      }
+    ],
+    "clinical_leak": 0.9353,
+    "dermoscopy_leak": 0.3902
+  }
 }
