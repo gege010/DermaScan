@@ -260,7 +260,7 @@ test('journal: write, edit, keep, export and delete', async ({ page }) => {
     await next(page, 'Simpan catatan');
     await expect(page.locator('.entries li').first()).toContainText(note);
   }
-  await expect(page.locator('.entries svg')).toBeVisible();
+  await expect(page.locator('.entries .plot svg')).toBeVisible();
   expect(await page.evaluate(() => localStorage.length)).toBe(0);
 
   await page.getByLabel(/Simpan di perangkat ini/).check();

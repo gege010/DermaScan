@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { SYMPTOMS } from '../triage';
+import Icon from './Icon';
 import Skin from './Skin';
 
 const KIND: Record<string, string> = {
@@ -28,6 +29,9 @@ export function SymptomPicker({
           <input type="checkbox" checked={value.includes(s.id)} onChange={() => onToggle(s.id)} />
           <Skin kind={KIND[s.id]} />
           <span>{s.label}</span>
+          <span className="control checkbox" aria-hidden="true">
+            <Icon name="check" size={18} />
+          </span>
         </label>
       ))}
     </div>
@@ -41,6 +45,7 @@ export function SymptomLinks() {
           <Link className="symptom" to={`/periksa?gejala=${s.id}`}>
             <Skin kind={KIND[s.id]} />
             <span>{s.label}</span>
+            <Icon name="open" />
           </Link>
         </li>
       ))}

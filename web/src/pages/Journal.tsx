@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Choice, Segments } from '../components/Controls';
+import Icon from '../components/Icon';
 import LevelChart from '../components/LevelChart';
 import Skin from '../components/Skin';
-import { Dialog, LevelSlider, levelWord } from '../components/ui';
+import { Dialog, LevelSlider, Snackbar, levelWord } from '../components/ui';
 import { emptyForm, useSession } from '../session';
 import type { JournalForm } from '../session';
 import { JOURNAL_KEY } from '../storage';
@@ -114,33 +115,37 @@ export default function Journal() {
       <div className="journal">
         <form noValidate onSubmit={save}>
           <h2>{form.editing ? 'Ubah catatan' : 'Catatan hari ini'}</h2>
-          <label htmlFor="journal-area">Bagian tubuh</label>
-          <select
-            id="journal-area"
-            value={form.area}
-            onChange={(e) => edit({ area: e.target.value })}
-          >
-            {[...new Set([...AREAS.map((a) => a.label as string), form.area])].map((a) => (
-              <option key={a}>{a}</option>
-            ))}
-          </select>
+          <div className="field">
+            <label htmlFor="journal-area">Bagian tubuh</label>
+            <select
+              id="journal-area"
+              value={form.area}
+              onChange={(e) => edit({ area: e.target.value })}
+            >
+              {[...new Set([...AREAS.map((a) => a.label as string), form.area])].map((a) => (
+                <option key={a}>{a}</option>
+              ))}
+            </select>
+          </div>
           <LevelSlider
             id="journal-level"
             value={form.level}
             onChange={(level) => edit({ level })}
           />
-          <label htmlFor="journal-note">Apa yang berubah?</label>
-          <textarea
-            ref={note}
-            id="journal-note"
-            rows={5}
-            maxLength={2000}
-            value={form.note}
-            aria-invalid={!!error}
-            aria-describedby="journal-error"
-            placeholder="Contoh: pipi lebih kering sejak ganti sabun tiga hari lalu"
-            onChange={(e) => edit({ note: e.target.value })}
-          />
+          <div className="field">
+            <label htmlFor="journal-note">Apa yang berubah?</label>
+            <textarea
+              ref={note}
+              id="journal-note"
+              rows={5}
+              maxLength={2000}
+              value={form.note}
+              aria-invalid={!!error}
+              aria-describedby="journal-error"
+              placeholder="Contoh: pipi lebih kering sejak ganti sabun tiga hari lalu"
+              onChange={(e) => edit({ note: e.target.value })}
+            />
+          </div>
           <p id="journal-error" className="problem" role={error ? 'alert' : undefined}>
             {error}
           </p>
@@ -149,12 +154,17 @@ export default function Journal() {
               {form.editing ? 'Simpan perubahan' : 'Simpan catatan'}
             </button>
             {form.editing && (
-              <button type="button" className="button quiet" onClick={() => setForm(emptyForm)}>
+              <button type="button" className="button text" onClick={() => setForm(emptyForm)}>
                 Batal
               </button>
             )}
           </div>
-          <Choice className="storage" checked={persistent} onChange={toggleStorage}>
+          <Choice
+            type="switch"
+            className="setting storage"
+            checked={persistent}
+            onChange={toggleStorage}
+          >
             <strong>Simpan di perangkat ini</strong>
             Tanpa ini, catatan hilang saat halaman ditutup. Siapa pun yang memakai browser ini bisa
             membacanya.
@@ -166,21 +176,20 @@ export default function Journal() {
             <h2 id="entries-title">Riwayat</h2>
             {entries.length > 0 && (
               <div className="actions">
-                <button type="button" className="link-button" onClick={() => window.print()}>
+                <button type="button" className="button text" onClick={() => window.print()}>
+                  <Icon name="print" size={20} />
                   Cetak untuk dokter
                 </button>
-                <button type="button" className="link-button" onClick={download}>
+                <button type="button" className="button text" onClick={download}>
+                  <Icon name="download" size={20} />
                   Unduh
                 </button>
               </div>
             )}
           </div>
-          <p className="saved" role="status">
-            {message}
-          </p>
           {areas.length > 1 && (
             <div role="group" aria-label="Grafik untuk bagian tubuh">
-              <Segments value={area}>
+              <Segments>
                 {areas.map((a) => (
                   <button
                     key={a}
@@ -212,7 +221,7 @@ export default function Journal() {
                     <div className="actions">
                       <button
                         type="button"
-                        className="link-button"
+                        className="button text"
                         onClick={() => {
                           setForm({
                             note: n.note,
@@ -227,7 +236,7 @@ export default function Journal() {
                       </button>
                       <button
                         type="button"
-                        className="link-button"
+                        className="button text"
                         aria-label={`Hapus catatan ${long(n.date)}`}
                         onClick={() => setRemoving(n)}
                       >
@@ -240,6 +249,7 @@ export default function Journal() {
             </ol>
           ) : (
             <div className="empty">
+              <Icon name="journal" size={40} />
               <h3>Belum ada catatan</h3>
               <p>
                 Mulai dari keluhan hari ini. Setelah dua catatan untuk bagian tubuh yang sama,
@@ -250,12 +260,25 @@ export default function Journal() {
         </section>
       </div>
 
-      <Dialog open={!!removing} title="Hapus catatan ini?" onClose={() => setRemoving(null)}>
+      <Dialog
+        open={!!removing}
+        icon="trash"
+        title="Hapus catatan ini?"
+        onClose={() => setRemoving(null)}
+      >
         <p>Catatan {removing && long(removing.date)} akan hilang dan tidak bisa dikembalikan.</p>
         <div className="actions">
           <button
             type="button"
-            className="button danger"
+            className="button text"
+            data-autofocus
+            onClick={() => setRemoving(null)}
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            className="button text danger"
             onClick={() => {
               if (commit(entries.filter((n) => n.id !== removing?.id))) {
                 if (form.editing === removing?.id) setForm(emptyForm);
@@ -266,18 +289,11 @@ export default function Journal() {
           >
             Hapus catatan
           </button>
-          <button
-            type="button"
-            className="button quiet"
-            data-autofocus
-            onClick={() => setRemoving(null)}
-          >
-            Batal
-          </button>
         </div>
       </Dialog>
       <Dialog
         open={turningOff}
+        icon="trash"
         title="Berhenti menyimpan di perangkat ini?"
         onClose={() => setTurningOff(false)}
       >
@@ -288,7 +304,15 @@ export default function Journal() {
         <div className="actions">
           <button
             type="button"
-            className="button danger"
+            className="button text"
+            data-autofocus
+            onClick={() => setTurningOff(false)}
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            className="button text danger"
             onClick={() => {
               try {
                 localStorage.removeItem(JOURNAL_KEY);
@@ -302,16 +326,9 @@ export default function Journal() {
           >
             Hapus salinan
           </button>
-          <button
-            type="button"
-            className="button quiet"
-            data-autofocus
-            onClick={() => setTurningOff(false)}
-          >
-            Batal
-          </button>
         </div>
       </Dialog>
+      <Snackbar message={message} onDone={() => setMessage('')} />
     </div>
   );
 }

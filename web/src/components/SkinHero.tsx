@@ -11,27 +11,24 @@ const SPOTS = [
   {
     name: 'Tahi lalat',
     type: 'mole',
-    wide: [0.5, 0.46],
-    tall: [0.5, 0.37],
-    r: 24,
+    at: [0.53, 0.37],
+    r: 20,
     text: 'Lewat lensa, pigmennya membentuk jaring. Periksakan bila ukuran, bentuk, atau warnanya berubah.',
     to: '/panduan/changing-skin',
   },
   {
     name: 'Jerawat',
     type: 'papule',
-    wide: [0.76, 0.55],
-    tall: [0.86, 0.63],
-    r: 15,
+    at: [0.7, 0.66],
+    r: 13,
     text: 'Pori yang tersumbat dan meradang. Jangan dipencet, karena bisa berbekas.',
     to: '/panduan/acne',
   },
   {
     name: 'Kulit kering',
     type: 'dry',
-    wide: [0.23, 0.58],
-    tall: [0.18, 0.65],
-    r: 52,
+    at: [0.24, 0.74],
+    r: 38,
     text: 'Alur kulit melebar dan sisiknya terangkat. Pelembap membantu menahan air.',
     to: '/panduan/dry-skin',
   },
@@ -46,15 +43,20 @@ export default function SkinHero({ children }: { children: ReactNode }) {
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [lens, setLens] = useState<Point | null>(null);
 
-  const wide = size.w >= 860;
-  const radius = wide ? 156 : Math.min(118, size.w * 0.25);
-  // Only the top of a very large globe shows, like a horizon.
-  const curve = Math.max(size.w * 0.78, 470);
-  const globe = { x: size.w / 2, y: curve + 14, r: curve };
-  const spots = SPOTS.map((s) => {
-    const [x, y] = wide ? s.wide : s.tall;
-    return { ...s, x: x * size.w, y: y * size.h, r: wide ? s.r : s.r * 0.74 };
-  });
+  const wide = size.w >= 420;
+  const radius = Math.min(124, size.w * 0.25);
+  // The surface is a very large globe, so the light falls off gently towards the edges.
+  const globe = {
+    x: size.w * 0.45,
+    y: size.h * 0.52,
+    r: Math.max(1, Math.hypot(size.w, size.h) * 0.78),
+  };
+  const spots = SPOTS.map((s) => ({
+    ...s,
+    x: s.at[0] * size.w,
+    y: s.at[1] * size.h,
+    r: wide ? s.r : s.r * 0.76,
+  }));
   const position = lens ?? { x: spots[0].x, y: spots[0].y };
   const near = spots.reduce((a, b) =>
     Math.hypot(a.x - position.x, a.y - position.y) < Math.hypot(b.x - position.x, b.y - position.y)
@@ -80,7 +82,7 @@ export default function SkinHero({ children }: { children: ReactNode }) {
     const draw = () => {
       const marks: Feature[] = spots.map((s) => ({ x: s.x, y: s.y, r: s.r, type: s.type }));
       drawSkin(canvas.current!, tone.hex, {
-        scale: wide ? 9 : 7,
+        scale: wide ? 8 : 6.5,
         globe,
         features: marks,
         lens: { ...position, r: radius, zoom: 3 },
@@ -135,49 +137,51 @@ export default function SkinHero({ children }: { children: ReactNode }) {
   return (
     <section className="hero">
       <div className="hero-copy">{children}</div>
-      <div className="stage" ref={root}>
-        <canvas ref={canvas} aria-hidden="true" />
-        {!!size.w && (
-          <>
-            {spots.map((s) => (
+      <div className="shell">
+        <div className="stage" ref={root}>
+          <canvas ref={canvas} aria-hidden="true" />
+          {!!size.w && (
+            <>
+              {spots.map((s) => (
+                <button
+                  key={s.name}
+                  type="button"
+                  className={`spot ${active === s.name ? 'under-lens' : ''}`}
+                  style={{ left: s.x, top: s.y, width: s.r * 2.9, height: s.r * 2.9 }}
+                  aria-pressed={active === s.name}
+                  onClick={() => glide({ x: s.x, y: s.y })}
+                >
+                  <span>{s.name}</span>
+                </button>
+              ))}
               <button
-                key={s.name}
                 type="button"
-                className={`spot ${active === s.name ? 'under-lens' : ''}`}
-                style={{ left: s.x, top: s.y, width: s.r * 2.9, height: s.r * 2.9 }}
-                aria-pressed={active === s.name}
-                onClick={() => glide({ x: s.x, y: s.y })}
+                className="lens"
+                style={{ left: position.x, top: position.y, width: radius * 2, height: radius * 2 }}
+                aria-label="Lensa pembesar. Geser, atau gunakan tombol panah."
+                onPointerDown={(e) => {
+                  cancelAnimationFrame(frame.current);
+                  dragging.current = true;
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                }}
+                onPointerMove={drag}
+                onPointerUp={() => (dragging.current = false)}
+                onPointerCancel={() => (dragging.current = false)}
+                onKeyDown={nudge}
               >
-                <span>{s.name}</span>
+                <svg viewBox="0 0 200 200" aria-hidden="true">
+                  {[...Array(72)].map((_, i) => (
+                    <path
+                      key={i}
+                      d={`M100 ${i % 6 ? 3.6 : 4.6}v${i % 6 ? 2 : 4}`}
+                      transform={`rotate(${i * 5} 100 100)`}
+                    />
+                  ))}
+                </svg>
               </button>
-            ))}
-            <button
-              type="button"
-              className="lens"
-              style={{ left: position.x, top: position.y, width: radius * 2, height: radius * 2 }}
-              aria-label="Lensa pembesar. Geser, atau gunakan tombol panah."
-              onPointerDown={(e) => {
-                cancelAnimationFrame(frame.current);
-                dragging.current = true;
-                e.currentTarget.setPointerCapture(e.pointerId);
-              }}
-              onPointerMove={drag}
-              onPointerUp={() => (dragging.current = false)}
-              onPointerCancel={() => (dragging.current = false)}
-              onKeyDown={nudge}
-            >
-              <svg viewBox="0 0 200 200" aria-hidden="true">
-                {[...Array(72)].map((_, i) => (
-                  <path
-                    key={i}
-                    d={`M100 ${i % 6 ? 3.6 : 4.6}v${i % 6 ? 2 : 4}`}
-                    transform={`rotate(${i * 5} 100 100)`}
-                  />
-                ))}
-              </svg>
-            </button>
-          </>
-        )}
+            </>
+          )}
+        </div>
       </div>
       <div className="hero-foot">
         <fieldset className="tones">
