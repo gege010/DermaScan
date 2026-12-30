@@ -16,36 +16,40 @@ Skin education for adults and controlled machine learning research. Not for diag
 | Training | 10 epochs, AdamW with cosine decay, averaged weights, class weights by the square root of inverse frequency, `training/train.py` |
 | Served as | One ONNX file of 16 MB with logits and class activation maps, plus `dermoscopy.json` with labels, temperature and threshold |
 
-No epoch was picked by hand or by validation score. The temperature and the review threshold were set on validation lesions. The threshold aims to flag 95% of malignant validation photos. The model was trained once in this form, and nothing was changed after the test set was scored.
+No epoch was picked by hand or by validation score. The temperature and the review threshold were set on validation lesions. The threshold aims to flag 95% of malignant validation photos.
+
+The published file comes from a second training run. The file of the first run was not kept, so the same code, data and settings were run again, and every number below was measured on the new file. The first run scored slightly higher: 81.1% accuracy, 65.7% balanced accuracy and the same 95.3% of melanomas flagged. The difference shows how much one training run can vary. No setting was changed after either run was scored, and the better run was not picked.
+
+The file is in the [model-v1 release](https://github.com/gege010/DermaScan/releases/tag/model-v1), for noncommercial use.
 
 ## Results on the official test set
 
 | Measure | Result | 95% interval |
 | --- | --- | --- |
-| Balanced accuracy | 65.7% | 61.6% to 70.0% |
-| Accuracy | 81.1% | 79.2% to 82.9% |
-| Macro F1 | 0.698 | 0.658 to 0.737 |
-| Melanoma AUC | 0.926 | 0.907 to 0.943 |
-| Malignant AUC | 0.935 | 0.921 to 0.947 |
-| Malignant lesions flagged for review | 95.8% | 93.5% to 97.7% |
+| Balanced accuracy | 64.6% | 60.3% to 68.9% |
+| Accuracy | 79.1% | 77.2% to 80.9% |
+| Macro F1 | 0.677 | 0.635 to 0.715 |
+| Melanoma AUC | 0.923 | 0.905 to 0.941 |
+| Malignant AUC | 0.926 | 0.912 to 0.939 |
+| Malignant lesions flagged for review | 95.4% | 92.8% to 97.7% |
 | Melanomas flagged for review | 95.3% | 91.8% to 98.2% |
-| Harmless lesions not flagged | 66.0% | 63.2% to 68.3% |
+| Harmless lesions not flagged | 64.6% | 62.0% to 66.9% |
 
-The fitted temperature lowered the expected calibration error from 0.083 to 0.025. Accuracy looks better than balanced accuracy because 60% of the test photos are common moles.
+The fitted temperature lowered the expected calibration error from 0.083 to 0.031. Accuracy looks better than balanced accuracy because 60% of the test photos are common moles.
 
 | Label | Test photos | Recall | 95% interval | Precision |
 | --- | --- | --- | --- | --- |
-| Actinic keratosis | 43 | 48.8% | 34.9% to 65.1% | 70.0% |
-| Basal cell carcinoma | 93 | 71.0% | 61.3% to 79.6% | 78.6% |
-| Benign keratosis | 217 | 76.0% | 70.0% to 81.6% | 67.9% |
-| Dermatofibroma | 44 | 59.1% | 45.5% to 72.7% | 83.9% |
-| Melanoma | 171 | 66.7% | 59.7% to 73.1% | 54.3% |
-| Common mole | 909 | 89.9% | 87.8% to 91.9% | 91.1% |
-| Vascular lesion | 35 | 48.6% | 31.4% to 65.7% | 100.0% |
+| Actinic keratosis | 43 | 46.5% | 30.2% to 62.8% | 58.8% |
+| Basal cell carcinoma | 93 | 69.9% | 61.3% to 79.6% | 67.0% |
+| Benign keratosis | 217 | 71.9% | 65.9% to 77.4% | 64.7% |
+| Dermatofibroma | 44 | 59.1% | 45.5% to 72.8% | 86.7% |
+| Melanoma | 171 | 65.5% | 59.1% to 72.5% | 54.1% |
+| Common mole | 909 | 87.9% | 85.6% to 89.9% | 90.4% |
+| Vascular lesion | 35 | 51.4% | 34.3% to 68.6% | 94.7% |
 
 The intervals come from 1,000 bootstrap samples within each label. The test set has no lesion identifiers, so photos of the same lesion count as independent and the intervals may be slightly too narrow.
 
-`training/twins.py` compared every test photo with its closest training photos. Four of the 1,512 show a lesion that is also in training. The check finds 82% of the pairs that are known, so there may be one or two more. Without the four, balanced accuracy is 65.6% and the share of melanomas flagged stays at 95.3%.
+`training/twins.py` compared every test photo with its closest training photos. Four of the 1,512 show a lesion that is also in training. The check finds 82% of the pairs that are known, so there may be one or two more. Without the four, balanced accuracy is 64.4% and the share of melanomas flagged stays at 95.3%.
 
 `content/model-report.json` holds every number, including the confusion matrix. The app shows them on the *Cara kerja* page.
 
@@ -53,9 +57,9 @@ The intervals come from 1,000 bootstrap samples within each label. The test set 
 
 | Source | Test photos | Accuracy | Malignant AUC |
 | --- | --- | --- | --- |
-| Other clinics | 316 | 70.6% | 0.906 |
-| Queensland | 267 | 68.5% | 0.848 |
-| Vienna | 928 | 88.2% | 0.956 |
+| Other clinics | 316 | 68.0% | 0.890 |
+| Queensland | 267 | 63.3% | 0.810 |
+| Vienna | 928 | 87.4% | 0.956 |
 
 The model does best on photos from Vienna, where most of its training photos were taken, and worst on photos from Queensland. Expect a further drop on photos from a new clinic. One test photo has no stated source.
 

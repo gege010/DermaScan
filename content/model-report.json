@@ -6,47 +6,47 @@
     "lesions": 7470,
     "test_images": 1512,
     "balanced_accuracy": {
-      "value": 0.6572,
+      "value": 0.646,
       "ci95": [
-        0.6164,
-        0.7005
+        0.6034,
+        0.6886
       ]
     },
     "accuracy": {
-      "value": 0.8108,
+      "value": 0.791,
       "ci95": [
-        0.7923,
-        0.8294
+        0.7718,
+        0.8089
       ]
     },
     "macro_f1": {
-      "value": 0.6984,
+      "value": 0.6769,
       "ci95": [
-        0.6576,
-        0.7365
+        0.6352,
+        0.7147
       ]
     },
     "melanoma_auc": {
-      "value": 0.9257,
+      "value": 0.9234,
       "ci95": [
-        0.9073,
-        0.9428
+        0.9053,
+        0.9405
       ]
     },
     "malignant_auc": {
-      "value": 0.9348,
+      "value": 0.926,
       "ci95": [
-        0.9209,
-        0.9468
+        0.9117,
+        0.9388
       ]
     },
     "review": {
-      "threshold": 0.129,
+      "threshold": 0.1117,
       "sensitivity": {
-        "value": 0.9577,
+        "value": 0.9544,
         "ci95": [
-          0.9349,
-          0.9773
+          0.9283,
+          0.9772
         ]
       },
       "melanoma_sensitivity": {
@@ -57,64 +57,64 @@
         ]
       },
       "specificity": {
-        "value": 0.6598,
+        "value": 0.6456,
         "ci95": [
-          0.6324,
-          0.683
+          0.6199,
+          0.6689
         ]
       }
     },
     "calibration_error": {
-      "before": 0.0831,
-      "after": 0.025
+      "before": 0.0825,
+      "after": 0.031
     },
     "by_source": {
       "Other clinics": {
         "test_images": 316,
-        "accuracy": 0.7057,
-        "malignant_auc": 0.9057
+        "accuracy": 0.6804,
+        "malignant_auc": 0.8902
       },
       "Queensland": {
         "test_images": 267,
-        "accuracy": 0.6854,
-        "malignant_auc": 0.8483
+        "accuracy": 0.633,
+        "malignant_auc": 0.8099
       },
       "Vienna": {
         "test_images": 928,
-        "accuracy": 0.8825,
-        "malignant_auc": 0.9564
+        "accuracy": 0.8739,
+        "malignant_auc": 0.9559
       }
     },
     "classes": [
       {
         "code": "akiec",
         "test_images": 43,
-        "recall": 0.4884,
+        "recall": 0.4651,
         "ci95": [
-          0.3488,
-          0.6512
+          0.3023,
+          0.6279
         ],
-        "precision": 0.7
+        "precision": 0.5882
       },
       {
         "code": "bcc",
         "test_images": 93,
-        "recall": 0.7097,
+        "recall": 0.6989,
         "ci95": [
           0.6129,
           0.7957
         ],
-        "precision": 0.7857
+        "precision": 0.6701
       },
       {
         "code": "bkl",
         "test_images": 217,
-        "recall": 0.7604,
+        "recall": 0.7189,
         "ci95": [
-          0.7005,
-          0.8157
+          0.6589,
+          0.7742
         ],
-        "precision": 0.679
+        "precision": 0.6473
       },
       {
         "code": "df",
@@ -122,109 +122,109 @@
         "recall": 0.5909,
         "ci95": [
           0.4545,
-          0.7273
+          0.7278
         ],
-        "precision": 0.8387
+        "precision": 0.8667
       },
       {
         "code": "mel",
         "test_images": 171,
-        "recall": 0.6667,
+        "recall": 0.655,
         "ci95": [
-          0.5965,
-          0.731
+          0.5906,
+          0.7251
         ],
-        "precision": 0.5429
+        "precision": 0.5411
       },
       {
         "code": "nv",
         "test_images": 909,
-        "recall": 0.8988,
+        "recall": 0.879,
         "ci95": [
-          0.8779,
-          0.9186
+          0.8559,
+          0.8988
         ],
-        "precision": 0.9108
+        "precision": 0.9038
       },
       {
         "code": "vasc",
         "test_images": 35,
-        "recall": 0.4857,
+        "recall": 0.5143,
         "ci95": [
-          0.3143,
-          0.6571
+          0.3429,
+          0.6857
         ],
-        "precision": 1.0
+        "precision": 0.9474
       }
     ],
     "confusion": [
       [
-        21,
-        3,
-        10,
-        0,
-        8,
-        1,
-        0
-      ],
-      [
-        1,
-        66,
-        8,
-        1,
-        13,
-        4,
-        0
-      ],
-      [
-        4,
-        3,
-        165,
-        2,
-        23,
         20,
+        4,
+        12,
+        0,
+        6,
+        1,
         0
       ],
       [
+        3,
+        65,
+        10,
         2,
-        2,
+        9,
         4,
-        26,
+        0
+      ],
+      [
+        3,
+        8,
+        156,
         1,
+        21,
+        28,
+        0
+      ],
+      [
+        3,
+        2,
+        2,
+        26,
+        2,
         9,
         0
       ],
       [
         0,
-        1,
-        16,
-        1,
-        114,
-        39,
-        0
+        3,
+        19,
+        0,
+        112,
+        36,
+        1
       ],
       [
-        2,
-        4,
-        38,
-        0,
-        48,
-        817,
-        0
-      ],
-      [
-        0,
         5,
-        2,
+        9,
+        41,
         1,
+        54,
+        799,
+        0
+      ],
+      [
+        0,
+        6,
+        1,
+        0,
         3,
         7,
-        17
+        18
       ]
     ],
     "without_twins": {
       "test_images": 1508,
-      "balanced_accuracy": 0.6555,
+      "balanced_accuracy": 0.6443,
       "melanoma_sensitivity": 0.9532
     }
   },
