@@ -46,6 +46,9 @@ jobs:
         run: |
           curl --fail --silent --show-error http://127.0.0.1:8080/periksa | grep -q 'id="root"'
           curl --fail --silent --show-error http://127.0.0.1:8080/ready | jq -e '.status == "ready" and .model == false'
+          asset=$(curl --fail --silent http://127.0.0.1:8080/ | grep -o '/assets/[^"]*\.js' | head -1)
+          curl --fail --silent --head "http://127.0.0.1:8080$asset" | grep -qi 'cache-control: public.*immutable'
+          curl --fail --silent --head http://127.0.0.1:8080/periksa | grep -qi 'cache-control: no-store'
           curl --fail --silent --show-error \
             -F 'consent=true' \
             -F 'file=@web/tests/synthetic.png' \
