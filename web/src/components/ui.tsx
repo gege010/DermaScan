@@ -1,25 +1,19 @@
 import { useEffect, useId, useRef } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { X } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import Icon from './Icon';
+import type { IconName } from './icons';
 import Skin from './Skin';
 
-export function Brand() {
-  return (
-    <Link className="brand" to="/" aria-label="DermaScan, ke beranda">
-      <span className="brand-mark" aria-hidden="true" />
-      DermaScan
-    </Link>
-  );
-}
 export function Dialog({
   open,
   title,
+  icon,
   children,
   onClose,
 }: {
   open: boolean;
   title: string;
+  icon: IconName;
   children: ReactNode;
   onClose: () => void;
 }) {
@@ -43,19 +37,33 @@ export function Dialog({
       ref={ref}
       className="dialog"
       aria-labelledby={titleId}
+      onClick={(e) => e.target === e.currentTarget && onClose()}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
       }}
     >
-      <div className="dialog-heading">
+      <div className="dialog-body">
+        <Icon name={icon} />
         <h2 id={titleId}>{title}</h2>
-        <button type="button" className="icon-button" onClick={onClose} aria-label="Tutup dialog">
-          <X size={20} />
-        </button>
+        {children}
       </div>
-      {children}
     </dialog>
+  );
+}
+/** A short confirmation at the bottom of the window that leaves by itself. */
+export function Snackbar({ message, onDone }: { message: string; onDone: () => void }) {
+  const done = useRef(onDone);
+  done.current = onDone;
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => done.current(), 6000);
+    return () => clearTimeout(timer);
+  }, [message]);
+  return (
+    <p className="snackbar" role="status">
+      {message}
+    </p>
   );
 }
 const WORDS = ['Tidak terasa', 'Ringan', 'Cukup mengganggu', 'Sangat mengganggu'];
@@ -88,6 +96,10 @@ export function LevelSlider({
           aria-valuetext={`${value} dari 10, ${levelWord(value).toLowerCase()}`}
           onChange={(e) => onChange(Number(e.target.value))}
         />
+        <div className="ends" aria-hidden="true">
+          <span>Tidak terasa</span>
+          <span>Sangat mengganggu</span>
+        </div>
       </div>
     </div>
   );

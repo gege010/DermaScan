@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import Icon from '../components/Icon';
 import Layers from '../components/Layers';
 import LevelChart from '../components/LevelChart';
 import Skin from '../components/Skin';
@@ -30,10 +31,10 @@ export default function Home() {
           rumah dan kapan harus ke dokter.
         </p>
         <div className="actions">
-          <Link className="button" to="/periksa">
+          <Link className="button large" to="/periksa">
             Periksa keluhan
           </Link>
-          <Link className="text-link" to="/contoh">
+          <Link className="button text large" to="/contoh">
             Lihat contoh hasil
           </Link>
         </div>
@@ -42,29 +43,34 @@ export default function Home() {
         <h2 id="complaints-title">Apa yang sedang kamu alami?</h2>
         <SymptomLinks />
         <p className="emergency-line">
-          Sulit bernapas, atau kulit melepuh disertai demam? <a href="tel:119">Telepon 119</a> atau
-          langsung ke IGD.
+          <Icon name="emergency" />
+          <span>
+            Sulit bernapas, atau kulit melepuh disertai demam? <a href="tel:119">Telepon 119</a>{' '}
+            atau langsung ke IGD.
+          </span>
         </p>
       </section>
       <Layers />
       <section className="container journal-teaser">
-        <div>
-          <h2>Satu foto jarang cukup. Catatan dua minggu jauh lebih membantu.</h2>
-          <p>
-            Tulis keluhan dan seberapa mengganggu rasanya. Jurnal menyusunnya menjadi grafik dan
-            ringkasan yang bisa kamu cetak untuk dokter. Tidak perlu akun.
-          </p>
-          <Link className="button" to="/jurnal">
-            Buka jurnal
-          </Link>
-        </div>
-        <div>
-          <LevelChart entries={SAMPLE} area="Tangan" />
-          <p className="hint">Contoh dari data rekaan.</p>
+        <div className="panel">
+          <div>
+            <h2>Satu foto jarang cukup. Catatan dua minggu jauh lebih membantu.</h2>
+            <p>
+              Tulis keluhan dan seberapa mengganggu rasanya. Jurnal menyusunnya menjadi grafik dan
+              ringkasan yang bisa kamu cetak untuk dokter. Tidak perlu akun.
+            </p>
+            <Link className="button" to="/jurnal">
+              Buka jurnal
+            </Link>
+          </div>
+          <div>
+            <LevelChart entries={SAMPLE} area="Tangan" />
+            <p className="hint">Contoh dari data rekaan.</p>
+          </div>
         </div>
       </section>
       <section className="container guides" aria-labelledby="guides-title">
-        <div className="section-head">
+        <div className="page-head">
           <h2 id="guides-title">Pahami kulitmu lebih dalam</h2>
           <p>Diringkas dari sumber medis publik, dan tautan aslinya selalu ada.</p>
         </div>
@@ -81,8 +87,8 @@ export default function Home() {
             );
           })}
         </ul>
-        <div className="actions center">
-          <Link className="button quiet" to="/panduan">
+        <div className="actions">
+          <Link className="button tonal" to="/panduan">
             Lihat semua {guides.length} panduan
           </Link>
         </div>

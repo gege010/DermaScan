@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Clock, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { guideFor, guidesForSymptoms } from '../guides';
 import type { PhotoResult } from '../photo';
 import type { Answers, Guidance } from '../triage';
-import { Choice, Segments } from './Controls';
+import { Choice } from './Controls';
+import Icon from './Icon';
 import Skin from './Skin';
 import Story from './Story';
 
@@ -22,7 +22,7 @@ const LEVELS = {
   urgent: 'IGD',
 } as const;
 
-const ICONS = { do: Check, avoid: X, watch: Clock };
+const ICONS = { do: 'check', avoid: 'close', watch: 'schedule' } as const;
 function List({
   title,
   items,
@@ -33,7 +33,6 @@ function List({
   kind: 'do' | 'avoid' | 'watch';
 }) {
   if (!items.length) return null;
-  const Icon = ICONS[kind];
   return (
     <section className={kind}>
       <h2>{title}</h2>
@@ -41,7 +40,7 @@ function List({
         {[...new Set(items)].map((item) => (
           <li key={item}>
             <span className="bullet" aria-hidden="true">
-              <Icon size={14} strokeWidth={2.6} />
+              <Icon name={ICONS[kind]} size={18} />
             </span>
             {item}
           </li>
@@ -59,7 +58,7 @@ function Attention({ grid }: { grid: number[][] }) {
     canvas.height = grid.length;
     const context = canvas.getContext('2d')!;
     const image = context.createImageData(canvas.width, canvas.height);
-    grid.flat().forEach((v, i) => image.data.set([74, 43, 194, Math.round(v * 200)], i * 4));
+    grid.flat().forEach((v, i) => image.data.set([0, 79, 88, Math.round(v * 210)], i * 4));
     context.putImageData(image, 0, 0);
   }, [grid]);
   return <canvas ref={ref} className="attention" aria-hidden="true" />;
@@ -93,7 +92,12 @@ function Photo({
             {result?.attention && overlay && <Attention grid={result.attention} />}
           </div>
           {result?.attention && (
-            <Choice checked={overlay} onChange={() => setOverlay(!overlay)}>
+            <Choice
+              type="switch"
+              className="setting"
+              checked={overlay}
+              onChange={() => setOverlay(!overlay)}
+            >
               Tampilkan area yang dilihat model
             </Choice>
           )}
@@ -106,7 +110,7 @@ function Photo({
           <>
             <p>{photo.message}</p>
             <p>Saran di atas tidak bergantung pada foto.</p>
-            <button type="button" className="button quiet" onClick={onRetry}>
+            <button type="button" className="button tonal" onClick={onRetry}>
               Coba kirim lagi
             </button>
           </>
@@ -119,7 +123,7 @@ function Photo({
                 <li key={issue}>{issue}</li>
               ))}
             </ul>
-            <button type="button" className="button quiet" onClick={onReplace}>
+            <button type="button" className="button tonal" onClick={onReplace}>
               Ganti foto
             </button>
           </>
@@ -143,7 +147,9 @@ function Photo({
                 <li key={c.code}>
                   <span>{c.name}</span>
                   <span>{Math.round(c.score * 100)}%</span>
-                  <i style={{ width: `${Math.max(1, c.score * 100)}%` }} />
+                  <span className="bar" aria-hidden="true">
+                    <i style={{ width: `${Math.max(1, c.score * 100)}%` }} />
+                  </span>
                 </li>
               ))}
             </ol>
@@ -185,21 +191,25 @@ export default function Result({
   return (
     <div className={`result level-${guidance.level}`}>
       <header className="result-head">
-        <Segments value={guidance.level} className="scale">
-          <ol aria-label={`Tingkat saran: ${LEVELS[guidance.level]}`}>
-            {levels.map(([id, name], i) => (
-              <li key={id} data-on={i === at || undefined} aria-current={i === at || undefined}>
-                {name}
-              </li>
-            ))}
-          </ol>
-        </Segments>
+        <ol className="scale" aria-label={`Tingkat saran: ${LEVELS[guidance.level]}`}>
+          {levels.map(([id, name], i) => (
+            <li
+              key={id}
+              data-reached={i <= at || undefined}
+              data-on={i === at || undefined}
+              aria-current={i === at || undefined}
+            >
+              <span>{name}</span>
+            </li>
+          ))}
+        </ol>
         <h1 id="step-title" tabIndex={-1}>
           {guidance.title}
         </h1>
         <p>{guidance.summary}</p>
         {guidance.level === 'urgent' && (
           <a className="button call" href="tel:119">
+            <Icon name="call" />
             Telepon 119
           </a>
         )}
@@ -239,6 +249,7 @@ export default function Result({
                 <Link to={`/panduan/${g.id}`}>
                   <Skin kind={g.skin} />
                   <span>{g.title}</span>
+                  <Icon name="open" />
                 </Link>
               </li>
             ))}

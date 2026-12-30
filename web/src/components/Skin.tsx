@@ -59,7 +59,7 @@ function features(kind: string, w: number, h: number): Feature[] {
       return [];
   }
 }
-/** A small globe of skin that shows one condition. Decorative: the text beside it names it. */
+/** A window onto skin in the shape of the logo. Decorative: the text beside it names the condition. */
 export default function Skin({ kind }: { kind: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const { tone } = useSession();
@@ -69,7 +69,7 @@ export default function Skin({ kind }: { kind: string }) {
       const size = canvas.clientWidth;
       drawSkin(canvas, tone.hex, {
         scale: Math.min(12, Math.max(4, size / (kind === 'pores' ? 11 : 17))),
-        globe: { x: size / 2, y: size / 2, r: size / 2 - 1 },
+        globe: { x: size * 0.52, y: size * 0.58, r: size * 1.05 },
         features: features(kind, size, size),
         seed: kind.length * 1.7,
       });

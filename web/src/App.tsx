@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { BookOpen, ChartSpline, Info, ScanSearch } from 'lucide-react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { Brand } from './components/ui';
+import { Brand, Mark } from './components/Brand';
+import Icon from './components/Icon';
 import { SessionProvider } from './session';
 import Check from './pages/Check';
 import Example from './pages/Example';
@@ -11,10 +11,10 @@ import Learn, { Article } from './pages/Learn';
 import Method from './pages/Method';
 
 const LINKS = [
-  { to: '/periksa', label: 'Periksa', Icon: ScanSearch },
-  { to: '/panduan', label: 'Panduan', Icon: BookOpen },
-  { to: '/jurnal', label: 'Jurnal', Icon: ChartSpline },
-  { to: '/cara-kerja', label: 'Cara kerja', Icon: Info },
+  { to: '/periksa', label: 'Periksa', icon: 'periksa' },
+  { to: '/panduan', label: 'Panduan', icon: 'panduan' },
+  { to: '/jurnal', label: 'Jurnal', icon: 'jurnal' },
+  { to: '/cara-kerja', label: 'Cara kerja', icon: 'cara' },
 ] as const;
 
 function Shell() {
@@ -39,13 +39,25 @@ function Shell() {
       <header className="site-header">
         <Brand />
         <nav aria-label="Navigasi utama">
-          {LINKS.map(({ to, label, Icon }) => (
+          {LINKS.map(({ to, label, icon }) => (
             <NavLink key={to} to={to}>
-              <Icon size={23} strokeWidth={1.7} aria-hidden="true" />
-              {label}
+              {({ isActive }) => (
+                <>
+                  <span className="indicator">
+                    <Icon name={isActive ? `${icon}On` : icon} />
+                  </span>
+                  <span>{label}</span>
+                </>
+              )}
             </NavLink>
           ))}
         </nav>
+        <a className="sos" href="tel:119" aria-label="Darurat, hubungi 119">
+          <Icon name="emergency" />
+          <span>
+            <span className="sos-word">Darurat </span>119
+          </span>
+        </a>
       </header>
       <main id="main" tabIndex={-1}>
         <Routes>
@@ -73,6 +85,7 @@ function Shell() {
         </Routes>
       </main>
       <footer className="site-footer">
+        <Mark spot={false} />
         <p className="footer-line">Kalau ragu, temui dokter.</p>
         <div>
           <p>

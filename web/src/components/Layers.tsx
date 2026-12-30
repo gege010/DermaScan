@@ -72,13 +72,11 @@ export default function Layers() {
   const layer = LAYERS[active];
   const on = (i: number) => `layer ${i === active ? 'on' : ''}`;
   return (
-    <section className="layers" aria-labelledby="layers-title">
-      <div className="container">
-        <div className="section-head">
-          <h2 id="layers-title">Keluhan di permukaan bisa berawal lebih dalam</h2>
-        </div>
+    <section className="container layers" aria-labelledby="layers-title">
+      <div className="panel">
+        <h2 id="layers-title">Keluhan di permukaan bisa berawal lebih dalam</h2>
         <div className="layer-picker" role="group" aria-label="Lapisan kulit">
-          <Segments value={layer.name}>
+          <Segments>
             {LAYERS.map((l, i) => (
               <button
                 key={l.name}
