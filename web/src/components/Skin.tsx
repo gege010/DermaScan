@@ -48,6 +48,8 @@ function features(kind: string, w: number, h: number): Feature[] {
         at(0.45, 0.56, 0.035, 'pit'),
         at(0.58, 0.62, 0.03, 'pit'),
       ];
+    case 'streak':
+      return [at(0.5, 0.5, 0.34, 'nail'), at(0.5, 0.5, 0.34, 'streak')];
     case 'blisters':
       return [
         at(0.5, 0.5, 0.5, 'rash'),

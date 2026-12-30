@@ -17,6 +17,7 @@ export const FEATURES = {
   blister: 10,
   wound: 11,
   nail: 12,
+  streak: 13,
 } as const;
 export type FeatureType = keyof typeof FEATURES;
 export type Scene = {
@@ -121,6 +122,8 @@ void main(){
     if(f.w==12.){float k=nail(f,p);vec2 v=(p-f.xy)/f.z;vec3 plate=mix(uTone,vec3(.97,.79,.75),.72);
       plate=mix(plate,vec3(.98,.93,.89),smoothstep(-.66,-.70,v.y)*.85);plate=mix(plate,vec3(.99,.91,.88),smoothstep(.52,.44,length((v-vec2(0.,1.05))*vec2(1.,1.1)))*.7);
       c=mix(c,dark,smoothstep(1.16,1.0,k)*.55);c=mix(c,plate,smoothstep(1.015,.985,k));}
+    if(f.w==13.){float k=nail(f,p);vec2 v=(p-f.xy)/f.z;
+      c=mix(c,vec3(.20,.11,.08),smoothstep(.13,.08,abs(v.x-.14-.02*sin(v.y*7.)))*smoothstep(1.,.96,k)*.85);}
     if(f.w==9.){c=mix(c,dark,smoothstep(1.,.4,d)*.5);}
   }
   vec3 key=normalize(vec3(-.42,-.62,.72));
