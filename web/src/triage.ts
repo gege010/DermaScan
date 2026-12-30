@@ -17,6 +17,11 @@ export const DANGER = [
     short: 'Kulit melepuh dengan demam atau luka di mulut dan mata',
   },
   {
+    id: 'drug_rash',
+    label: 'Ruam menyebar di badan setelah minum obat baru',
+    short: 'Ruam menyebar setelah minum obat baru',
+  },
+  {
     id: 'nonblanching',
     label: 'Ruam gelap yang tidak memudar saat ditekan gelas, dan badan terasa sangat sakit',
     short: 'Ruam tidak memudar saat ditekan, badan sangat sakit',
@@ -37,6 +42,7 @@ export const SYMPTOMS = [
   { id: 'discoloration', label: 'Bercak lebih gelap atau lebih terang' },
   { id: 'nails', label: 'Kuku berubah' },
   { id: 'changing_mole', label: 'Tahi lalat berubah' },
+  { id: 'acral', label: 'Bercak atau garis gelap baru di telapak atau kuku' },
   { id: 'nonhealing', label: 'Luka tidak kunjung sembuh' },
 ] as const;
 
@@ -78,8 +84,9 @@ export type Guidance = {
 };
 
 const TWO_WEEKS = 'Tidak membaik dalam dua minggu, atau terus kambuh.';
-const EMERGENCY = ['breathing', 'blisters_fever', 'nonblanching'];
-const REVIEW = ['changing_mole', 'nonhealing'];
+const EMERGENCY = ['breathing', 'blisters_fever', 'drug_rash', 'nonblanching'];
+/** These go to a dermatologist, and no photo can talk anyone out of it. */
+export const REVIEW = ['changing_mole', 'acral', 'nonhealing'];
 
 const CARE: Record<string, { doNow: string[]; avoid: string[] }> = {
   itch: {

@@ -233,7 +233,7 @@ test('the example makes no API request', async ({ page }) => {
 
 test('guides can be searched, filtered and opened', async ({ page }) => {
   await page.goto('/panduan');
-  await expect(page.locator('.guide-grid li')).toHaveCount(13);
+  await expect(page.locator('.guide-grid li')).toHaveCount(14);
   await page.getByLabel('Cari panduan').fill('jerawat komedo');
   await expect(page.locator('.guide-grid li')).toHaveCount(1);
   await page.locator('.guide-grid a').first().click();

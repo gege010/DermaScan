@@ -16,6 +16,7 @@ import type { Draft } from '../session';
 import {
   DANGER,
   DURATIONS,
+  REVIEW,
   SYMPTOMS,
   areaLabel,
   assess,
@@ -25,7 +26,6 @@ import {
 } from '../triage';
 
 const STEPS = ['Tanda bahaya', 'Keluhan', 'Foto'];
-const REVIEW = ['changing_mole', 'nonhealing'];
 
 export default function Check() {
   const { draft, setDraft, setForm } = useSession();
