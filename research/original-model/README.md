@@ -11,3 +11,5 @@ It reported 86% accuracy. `audit_split.py` later showed why:
 `train.py` still contains the cause: `load_splits` splits rows at random instead of grouping them by source photo or lesion. The comments in that file also claim that B3 reaches 85 to 92% on HAM10000 and that B0 is too shallow. Neither claim was tested here.
 
 The replacement is in [`training/`](../../training). The audit needs the original `data/processed/combined_clean.csv` and `data/raw/HAM10000_metadata.csv`, which only the maintainer has. Its results are stored in `content/model-report.json` under `original`.
+
+The saved notebooks show paths relative to the project root. The final cell of `03_model_training_evaluation.ipynb` plots a random test photo. Its saved output is omitted because permission to redistribute the photo is unclear. For a new example, run the notebook locally with the kernel working directory one level below the project root. It expects the original photos, `data/processed/combined_clean.csv`, and the original `skin_model_best.keras` and `class_names.json` files in `models/`.

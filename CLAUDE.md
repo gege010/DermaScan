@@ -6,10 +6,9 @@ Bukan alat diagnosis.
 
 ## Aturan git
 
-- Commit dan PR atas nama pemilik repo saja. Jangan pernah menambahkan `Co-Authored-By`, "Generated with",
-  atau atribusi AI lain di commit, PR, maupun kode. `.claude/settings.json` sudah mematikannya.
+- Pertahankan kredit kontributor, sumber data, dan lisensi yang berlaku.
 - Kerja di branch, bukan langsung di `main`. Push, PR, dan merge hanya bila diminta.
-- Jangan commit `.env`, `data/`, `models/*`, atau foto orang. `.env` berisi kunci lama yang tidak dipakai lagi.
+- Jangan commit `.env`, `data/`, `models/*`, atau foto orang.
 
 ## Peta kode
 
@@ -43,8 +42,7 @@ Bukan alat diagnosis.
 
 ## Perintah
 
-PowerShell, dari root repo. Port 8000 kadang dipakai proyek lain di komputer ini: jangan hentikan prosesnya,
-pakai port lain dan setel `DERMASCAN_API`.
+Jalankan dari root repo di PowerShell. Jika memakai port API lain, sesuaikan juga `DERMASCAN_API`.
 
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn deployment.api.main:app --port 8010 --no-access-log

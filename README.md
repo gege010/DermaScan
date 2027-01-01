@@ -69,6 +69,8 @@ The test set was checked too. Four of its photos show a lesion from the training
 - **Read guides.** 14 short guides, each linked to its NHS, American Academy of Dermatology or DermNet source.
 - **Keep a journal.** Follow severity over time, then print it for a doctor.
 
+After you [run the app locally](#run-it), open [the fictional example report](http://127.0.0.1:8080/contoh) to explore the advice without entering symptoms or uploading a photo.
+
 ### Private by design
 
 Answers and journal entries never leave the browser. A photo is uploaded only when all three conditions hold, and it is never stored.
